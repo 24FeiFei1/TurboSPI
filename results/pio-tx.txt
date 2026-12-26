@@ -1,0 +1,6 @@
+renderer=V3D 7.1.10.2 format=RGBA8
+mode=gaptx888 payload_bytes=460800
+group_bits=24 instructions=20 checked_frames=4
+starved_words=32 first_render_ms=5.580036
+sparse=0 gpu_pack=1 p99_ms=21.493047 p999_ms=21.500006 task_cpu_pct=10.9534
+PIO_GROUP GPIO=none blocks=1200 bytes_each=614404 elapsed_s=25.610283 Mbit_s=172.731 blocks_s=46.856 max_ms=21.505436 over_16.667ms=1200 verification=token_only

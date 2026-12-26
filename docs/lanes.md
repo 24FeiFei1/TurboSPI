@@ -31,6 +31,8 @@ At the 200 MHz PIO system clock, 80 MHz SDR would need 2.5 ticks per period. A f
 
 ## Nonadjacent data test
 
+The [sliding window experiment](groups.md) reduces the expansion below from 8× to about 1.143× for the same payload. The older method remains as a baseline.
+
 The [RP1 PIO API](https://github.com/raspberrypi/utils/blob/master/piolib/include/piolib.h) configures a base and count for OUT. GPIO10 and GPIO24 are 14 indices apart. A conventional two-bit OUT cannot select both. Side-set encodes immediate pin states in an instruction and cannot directly source a second arbitrary stream bit from the shift register.
 
 One candidate layout places D0 at bit 0 and D1 at bit 14 of a 16-bit symbol. This models data spacing only. It does not assign pins or validate strobe generation on the intervening GPIO11. The representation expands each pair to 16 bits, taking 2,457,600 bytes per RGB565 frame. At 60 frames/s this requires 147.456 **MB/s** of TX traffic before commands. This is one implementation cost, not a bound on all possible programs.
@@ -39,9 +41,9 @@ The [raw measurements](../results/pio-sparse.txt) cover 240 V3D frames per mode.
 
 ## Receiver simulation
 
-[Verilog](../sim/receiver.v) models only grouping after a hypothetical synchronous input stage. Two-bit groups could follow a dual SDR sampler or a single-lane IDDR. Four-bit groups could follow a dual IDDR. The [testbench](../sim/check.sv) resets midway through a pixel, injects stalls and verifies every output word of a 153,600-pixel pattern. Icarus Verilog 12.0 passed all four configurations. [Yosys 0.52 estimates](../results/receiver.txt) using generic GW1N mapping range from 34 to 51 flip-flops and 6 to 7 LUTs, plus ALUs. The [GW1NZ-1](https://cdn.gowinsemi.com.cn/DS841E.pdf) has 864 registers, 1,152 LUT4s, one PLL and 72 Kibit block RAM.
+[Verilog](../sim/receiver.v) models only grouping after a hypothetical synchronous input stage. Two-bit groups could follow a dual SDR sampler or a single-lane IDDR. Four-bit groups could follow a dual IDDR. The [testbench](../sim/check.sv) resets midway through a pixel, injects stalls and verifies every output word of a 153,600-pixel pattern. Icarus Verilog 12.0 passed the initial four configurations and two additional widths. [Yosys 0.52 estimates](../results/receiver.txt) using generic GW1N mapping range from 34 to 51 flip-flops and 6 to 7 LUTs, plus ALUs. The [GW1NZ-1](https://cdn.gowinsemi.com.cn/DS841E.pdf) has 864 registers, 1,152 LUT4s, one PLL and 72 Kibit block RAM.
 
-These estimates omit actual I/O, IDDR, PLL, clock crossing, FIFO, commands, panel writes, timing closure and the unknown existing logic. There are no pad constraints, programming files or board operations. Simulation time does not measure FPGA timing.
+These estimates omit actual I/O, IDDR, PLL, clock crossing, FIFO, commands, panel writes, timing closure and the unknown existing logic. The [placement study](groups.md#receiver-placement) uses automatic I/O assignment. There are no board pin constraints, programming files or board operations. Simulation time does not measure FPGA timing.
 
 ## Panel side
 

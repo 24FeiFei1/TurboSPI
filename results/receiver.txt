@@ -6,3 +6,7 @@ bpp=24 group=2 pixels=153600 stalls=7165 errors=0
 gw1n_estimate ALU=4 DFFR=1 DFFRE=50 GND=1 LUT2=6 LUT4=1 VCC=1
 bpp=24 group=4 pixels=153600 stalls=3583 errors=0
 gw1n_estimate ALU=3 DFFR=1 DFFRE=47 GND=1 LUT2=1 LUT3=1 LUT4=4 VCC=1
+bpp=16 group=1 pixels=153600 stalls=9553 errors=0
+gw1n_estimate ALU=4 DFFR=1 DFFRE=35 GND=1 LUT2=6 LUT4=1 VCC=1
+bpp=24 group=3 pixels=153600 stalls=4777 errors=0
+gw1n_estimate ALU=3 DFFR=1 DFFRE=48 GND=1 LUT2=1 LUT3=1 LUT4=4 VCC=1

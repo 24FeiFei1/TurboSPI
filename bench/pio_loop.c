@@ -136,8 +136,12 @@ static void expand(unsigned id)
 	}
 }
 
+#include "group.h"
+
 static int prepare(unsigned id)
 {
+	if (group)
+		return group_render(id, 0);
 	if (render(id))
 		return -1;
 	if (sparse)
@@ -151,7 +155,8 @@ static int run(PIO p, unsigned bits, int paced, int overlap, int count,
 	size_t size = sparse ? sizeof(returned) : payload;
 	if (sink)
 		size += sizeof(uint32_t);
-	uint32_t *reply = sparse ? returned : rx;
+	uint16_t grouped[32];
+	uint32_t *reply = sparse || group ? returned : rx;
 	// Split a word MSB first and rebuild it in the input shift register.
 	uint16_t code[] = {
 		pio_encode_out(pio_x, bits) | pio_encode_delay(paced ? 2 : 0),
@@ -176,6 +181,19 @@ static int run(PIO p, unsigned bits, int paced, int overlap, int count,
 		prog.length = 5;
 	}
 
+	if (group) {
+		size = (group_words + sink) * sizeof(uint32_t);
+		prog.instructions = grouped;
+		prog.length = group_code(grouped);
+		printf("group_bits=%u instructions=%u checked_frames=4\n",
+		       group, prog.length);
+		if (getenv("TURBOSPI_SHOW_PIO")) {
+			printf("ops");
+			for (unsigned i = 0; i < prog.length; i++)
+				printf(" %04x", grouped[i]);
+			putchar('\n');
+		}
+	}
 	if (sm < 0)
 		return 1;
 	if (!pio_can_add_program(p, &prog))
@@ -191,18 +209,28 @@ static int run(PIO p, unsigned bits, int paced, int overlap, int count,
 	sm_config_set_wrap(&cfg, off, off + prog.length - 1);
 	sm_config_set_clkdiv(&cfg,
 			     bits == 4 && !paced && depth == 16 ? 2.0f : 1.0f);
-	sm_config_set_out_shift(&cfg, false, true, 32);
-	sm_config_set_in_shift(&cfg, false, true, 32);
+	sm_config_set_out_shift(&cfg, group != 0, !group, 32);
+	sm_config_set_in_shift(&cfg, echo_width != 0, true,
+			       echo_width == 3 ? 30 : 32);
 	pio_sm_init(p, sm, off, &cfg);
 	pio_sm_clear_fifos(p, sm);
 	pio_sm_set_enabled(p, sm, true);
+	if (group) {
+		if (group_starve(p, sm))
+			goto stop;
+		double init = now();
+		if (prepare(1))
+			goto stop;
+		printf("starved_words=32 first_render_ms=%.6f\n",
+		       (now() - init) * 1000);
+	}
 	double cpu = cpu_seconds();
 	start = now();
 	double last = start;
-	if (overlap && prepare(1))
+	if (overlap && !group && prepare(1))
 		goto stop;
 	for (int id = 1; id <= count; id++) {
-		uint32_t *block = sparse ? spread[id & 1] : tx[id & 1];
+		uint32_t *block = sparse || group ? spread[id & 1] : tx[id & 1];
 
 		if (!overlap && prepare(id)) {
 			fprintf(stderr, "GPU marker/readback failure at %d\n",
@@ -233,11 +261,18 @@ static int run(PIO p, unsigned bits, int paced, int overlap, int count,
 			perror("PIO DMA transfer");
 			goto stop;
 		}
-		if (!sink && memcmp(block, reply, size)) {
+		if (echo_width == 3) {
+			// Right-shifting 30 input bits leaves two low zeros.
+			for (unsigned j = 0; j < group_words; j++)
+				if (reply[j] != (block[j] << 2)) {
+					fprintf(stderr, "PIO mismatch at %d:%u\n", id, j);
+					goto stop;
+				}
+		} else if (!sink && memcmp(block, reply, size)) {
 			fprintf(stderr, "PIO mismatch at %d\n", id);
 			goto stop;
 		}
-		if (dump && fwrite(pixels, sizeof(pixels), 1, dump) != 1)
+		if (dump && !group && fwrite(pixels, sizeof(pixels), 1, dump) != 1)
 			goto stop;
 		double end = now();
 		double dt = end - last;
@@ -249,16 +284,28 @@ static int run(PIO p, unsigned bits, int paced, int overlap, int count,
 	}
 	elapsed = now() - start;
 	cpu = cpu_seconds() - cpu;
+	if (dump && group)
+		for (int i = 0; i < count; i++)
+			if (fprintf(dump, "%d,%.6f\n", i + 1,
+				    intervals[i] * 1000) < 0)
+				goto stop;
 	qsort(intervals, count, sizeof(*intervals), compare);
 	printf("sparse=%d gpu_pack=%d p99_ms=%.6f p999_ms=%.6f task_cpu_pct=%.4f\n",
-	       sparse, packed, intervals[(99 * count + 99) / 100 - 1] * 1000,
+	       sparse, packed || group, intervals[(99 * count + 99) / 100 - 1] * 1000,
 	       intervals[(999 * count + 999) / 1000 - 1] * 1000,
 	       cpu * 100 / elapsed);
-	printf("PIO_X GPIO=none bits=%u clkdiv=%u extra_cycles=%d overlap=%d blocks=%d bytes_each=%zu elapsed_s=%.6f Mbit_s=%.3f blocks_s=%.3f max_ms=%.3f over_16.667ms=%d verification=%s dump=%d\n",
-	       bits, bits == 4 && !paced && depth == 16 ? 2 : 1, paced ? 3 : 0,
-	       overlap, count, size, elapsed, payload * 8e-6 * count / elapsed,
-	       count / elapsed, worst * 1000, late,
-	       sink ? "token_only" : "memcmp_pass", dump != NULL);
+	if (group) {
+		printf("PIO_GROUP GPIO=none blocks=%d bytes_each=%zu elapsed_s=%.6f Mbit_s=%.3f blocks_s=%.3f max_ms=%.6f over_16.667ms=%d verification=%s\n",
+		       count, size, elapsed, payload * 8e-6 * count / elapsed,
+		       count / elapsed, worst * 1000, late,
+		       sink ? "token_only" : echo_width ? "symbol_echo_pass" : "word_echo_pass");
+	} else {
+		printf("PIO_X GPIO=none bits=%u clkdiv=%u extra_cycles=%d overlap=%d blocks=%d bytes_each=%zu elapsed_s=%.6f Mbit_s=%.3f blocks_s=%.3f max_ms=%.3f over_16.667ms=%d verification=%s dump=%d\n",
+		       bits, bits == 4 && !paced && depth == 16 ? 2 : 1, paced ? 3 : 0,
+		       overlap, count, size, elapsed, payload * 8e-6 * count / elapsed,
+		       count / elapsed, worst * 1000, late,
+		       sink ? "token_only" : "memcmp_pass", dump != NULL);
+	}
 	rc = 0;
 stop:
 	pio_sm_set_enabled(p, sm, false);
@@ -280,6 +327,28 @@ int main(int argc, char **argv)
 
 	if (argc < 3 || argc > 4)
 		return 2;
+	if (!strncmp(argv[1], "window", 6) || !strncmp(argv[1], "burst", 5)) {
+		group = argv[1][0] == 'w' ? 28 : 32;
+		const char *suffix = argv[1] + (group == 28 ? 6 : 5);
+
+		if (!strcmp(suffix, "666"))
+			depth = 18;
+		else if (!strcmp(suffix, "888"))
+			depth = 24;
+		else if (strcmp(suffix, "565"))
+			return 2;
+	}
+	if (!strcmp(argv[1], "gapfast888"))
+		echo_width = 4;
+	if (!strcmp(argv[1], "threefast888"))
+		echo_width = 3;
+	if (echo_width || !strcmp(argv[1], "gap888") ||
+	    !strcmp(argv[1], "gaptx888") || !strcmp(argv[1], "three888") ||
+	    !strcmp(argv[1], "quad888")) {
+		depth = 24;
+		quad_sdr = !strcmp(argv[1], "quad888");
+		group = quad_sdr ? 32 : argv[1][0] == 'g' ? 24 : 30;
+	}
 	int quad = !strcmp(argv[1], "rgb888x4");
 	if (quad || !strcmp(argv[1], "rgb888"))
 		depth = 24;
@@ -288,13 +357,15 @@ int main(int argc, char **argv)
 	payload = W * H * depth / 8;
 	sink = !strcmp(argv[1], "sparse-tx");
 	sparse = sink || !strcmp(argv[1], "sparse");
+	if (!strcmp(argv[1], "gaptx888"))
+		sink = 1;
 	int fast = sparse || !strcmp(argv[1], "4x5g");
-	int overlap = depth != 16 || fast || !strcmp(argv[1], "4x5p");
-	int paced = (depth == 16 && overlap && !sparse) ||
+	int overlap = group || depth != 16 || fast || !strcmp(argv[1], "4x5p");
+	int paced = (!group && depth == 16 && overlap && !sparse) ||
 		    !strcmp(argv[1], "4x5");
-	if ((depth == 16 && !sparse && !paced &&
+	if ((!group && depth == 16 && !sparse && !paced &&
 	     (strlen(argv[1]) != 1 || !strchr("124", argv[1][0]))) ||
-	    (overlap && argc == 4))
+	    (overlap && !group && argc == 4))
 		return 2;
 	count = strtol(argv[2], &end, 10);
 	if (*end || count < 1 || count > 4096)
@@ -303,8 +374,14 @@ int main(int argc, char **argv)
 		dump = fopen(argv[3], "wbx");
 		MUST(dump);
 	}
-	gpu_init(NATIVE, 0, depth == 16 ? GL_RGB565 : GL_RGBA8);
-	MUST(!render(0));
+	gpu_init(NATIVE, 0, !group && depth == 16 ? GL_RGB565 : GL_RGBA8);
+	if (group) {
+		group_init();
+		for (int i = 0; i < 4; i++)
+			group_render(i, 1);
+	} else {
+		MUST(!render(0));
+	}
 	if (fast) {
 		// Two little-endian RGB565 pixels form one MSB-first PIO word.
 		// Validate the shader's lane order against the CPU reference.
@@ -342,13 +419,15 @@ int main(int argc, char **argv)
 	p = pio0;
 	MUST(p && !PIO_IS_ERR(p));
 	pio_select(p);
-	unsigned bits = depth != 16 ? (quad ? 4 : 2) :
+	unsigned bits = group ? 2 : depth != 16 ? (quad ? 4 : 2) :
 				      (sparse ? 16 : argv[1][0] - '0');
 	printf("mode=%s payload_bytes=%zu\n", argv[1], payload);
 	rc = run(p, bits, paced, overlap, count, dump);
 	pio_close(p);
 	if (dump && fclose(dump))
 		rc = 1;
+	if (group)
+		group_close();
 	gpu_close();
 	return rc;
 }

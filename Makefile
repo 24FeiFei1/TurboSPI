@@ -17,7 +17,7 @@ bench/pio_sink: bench/pio_sink.c
 .PHONY: clock-query
 clock-query:
 	$(MAKE) -C $(KDIR) M=$(CURDIR)/bench/clock_query modules
-bench/pio_loop: bench/pio_loop.c bench/scene.h bench/offscreen.h
+bench/pio_loop: bench/pio_loop.c bench/scene.h bench/offscreen.h bench/group.h
 	$(CC) $(CFLAGS) $< -o $@ $(shell pkg-config --cflags --libs libpio egl glesv2)
 bench/preview: bench/preview.c bench/scene.h
 	$(CC) $(CFLAGS) $< -o $@ $(shell pkg-config --cflags --libs sdl2 glesv2)

@@ -81,6 +81,8 @@ The [PCB inspection](docs/display-g.md#complete-pcb-photograph) shows a 26-posit
 
 The [alternate receiver study](docs/lanes.md) compares the supplied MHS pinout, nonadjacent GPIO10/GPIO24 packing, single-lane DDR and dense RGB666/RGB888 transfers. Its [simulated receiver](sim/receiver.v) has no hardware pin assignments. Dithering is off by default.
 
+[Grouped DMA and placement results](docs/groups.md) cover GPU packing, controlled FIFO stalls and six receiver configurations. These experiments stop before the display connector.
+
 ## The 60 FPS target
 
 At 480 × 320 × 16 bits, 60 full frames require **147.456 Mbit/s** before commands and idle time. A 100 MHz single-data-line link takes at least 24.576 ms per frame. The target allows 16.667 ms.

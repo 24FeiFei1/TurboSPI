@@ -25,7 +25,8 @@ jobs:
       - name: Validate scripts and recorded measurements
         run: |
           shellcheck scripts/*.sh scripts/activate sim/test.sh
-          python3 -m compileall -q bench scripts
+          python3 -m compileall -q bench scripts sim
+          python3 sim/groups.py
           python3 bench/optical.py --self-test
           set -o pipefail
           bash sim/test.sh | grep "^bpp=" | diff -u <(grep "^bpp=" results/receiver.txt) -

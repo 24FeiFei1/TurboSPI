@@ -1,0 +1,12 @@
+renderer=V3D 7.1.10.2 format=RGBA8
+mode=gapfast888 payload_bytes=460800
+group_bits=24 instructions=17 checked_frames=4
+starved_words=32 first_render_ms=5.704024
+sparse=0 gpu_pack=1 p99_ms=17.998183 p999_ms=18.205948 task_cpu_pct=9.2795
+PIO_GROUP GPIO=none blocks=1200 bytes_each=614400 elapsed_s=21.436070 Mbit_s=206.366 blocks_s=55.980 max_ms=18.213857 over_16.667ms=1200 verification=symbol_echo_pass
+renderer=V3D 7.1.10.2 format=RGBA8
+mode=threefast888 payload_bytes=460800
+group_bits=30 instructions=21 checked_frames=4
+starved_words=32 first_render_ms=5.433163
+sparse=0 gpu_pack=1 p99_ms=15.719768 p999_ms=15.871587 task_cpu_pct=8.8169
+PIO_GROUP GPIO=none blocks=1200 bytes_each=491520 elapsed_s=18.765105 Mbit_s=235.740 blocks_s=63.948 max_ms=15.955589 over_16.667ms=0 verification=symbol_echo_pass

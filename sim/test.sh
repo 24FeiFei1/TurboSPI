@@ -8,7 +8,7 @@ opts=()
 if [[ -n ${IVL_ROOT:-} ]]; then
 	opts+=(-B "$IVL_ROOT")
 fi
-for cfg in 16/2 18/2 24/2 24/4; do
+for cfg in 16/2 18/2 24/2 24/4 16/1 24/3; do
 	bpp=${cfg%/*}
 	width=${cfg#*/}
 	iverilog "${opts[@]}" -g2012 -s check -Pcheck.BPP="$bpp" \
