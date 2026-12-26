@@ -1,6 +1,6 @@
 # TurboSPI
 
-> Experimental branch · [Clock and PIO evidence](docs/experiments.md) · [Main branch](https://github.com/24FeiFei1/TurboSPI/tree/main)
+> Experimental branch · [Clock and PIO evidence](docs/experiments.md) · [Camera test](docs/camera.md) · [Main branch](https://github.com/24FeiFei1/TurboSPI/tree/main)
 
 An experimental Linux DRM/KMS driver for a 480 × 320 SPI display on Raspberry Pi 5. It registers a native display connector, accepts frames from the desktop or a direct KMS application, and sends RGB565 pixels through RP1 SPI0. Both HDMI ports were disconnected during testing.
 
@@ -23,7 +23,7 @@ The [1,200-frame run](results/long-sample.txt) transferred 368,640,000 pixel byt
 | Desktop | labwc on Wayland, XWayland applications, no HDMI sink |
 | SPI0 | CE0 on GPIO8, MOSI on GPIO10, SCLK on GPIO11, D/C on GPIO24, active-low reset on GPIO25 |
 
-Only the tested wiring and display protocol are known to work. The exact LCD controller, bridge silicon and rated input clock have not been independently identified. A similar product name does not establish compatibility. The overlay reserves SPI0 and disables both spidev nodes. Touch and backlight control are outside the driver.
+Only the tested wiring and display protocol are known to work. [Board inspection](docs/display-g.md) identifies a GOWIN GW1NZ-LV1QN48C6/I5 FPGA and XPT2046 touch controller. The LCD controller, FPGA firmware and rated input clock remain unverified. A similar product name does not establish compatibility. The overlay reserves SPI0 and disables both spidev nodes. Touch and backlight control are outside the driver.
 
 ## Installation
 

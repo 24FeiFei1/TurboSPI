@@ -2,7 +2,7 @@
 
 ## What the counters mean
 
-The test renders at 480 × 320. Each pixel occupies two bytes on the wire. A full payload contains 307,200 bytes. The shader encodes a 24-bit sequence number across the first and last 16 rows. A frame becomes eligible for the host count once the driver receives a successful SPI completion with the expected byte count. Distinct IDs originate at the renderer. There is no readback or checksum from the LCD.
+The test renders at 480 × 320. Each pixel occupies two bytes on the wire. A full payload contains 307,200 bytes. The original GPU shader encodes a 24-bit sequence number across the first and last 16 rows. A frame becomes eligible for the host count once the driver receives a successful SPI completion with the expected byte count. Distinct IDs originate at the renderer. There is no readback or checksum from the LCD.
 
 `bench/flip` excludes the initial modeset, waits for KMS events and cross-checks the number and size of updates with driver counters. The outer profile includes setup and teardown, so its 1,201 full updates include one initial frame. Kernel flush time includes copying, window commands and pixel transfer. A host interval measures the elapsed time between observations in userspace. These durations overlap.
 
@@ -44,6 +44,7 @@ The [baseline](../results/baseline.txt) requires an unclaimed SPI0 bus with `spi
 Reusing the address window reduced SPI transactions from 2,173 to 733 in two 360-frame runs including setup. Mean flush fell from 25.0110 to 24.9152 ms. Host throughput in those particular runs fell from 39.917 to 39.632/s. See [before](../results/before-cache.txt) and [after](../results/after-cache.txt). The shorter flush does not guarantee better tail latency.
 
 ## Optical verification
+\nSee the [five-band CRC test](camera.md) for the experimental optical pattern. The procedure below applies to the original GPU scene.
 
 Use footage captured at a known constant rate of at least 240 samples per second. Keep the panel upright, fill the crop with the lit area, and lock exposure and focus. During one direct GPU run, record both 24-cell ID bands. The leftmost cell is the least significant bit. Use the actual capture rate even if playback is slower.
 

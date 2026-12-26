@@ -41,3 +41,28 @@ The two-bit sink consumed more than 160 Mbit/s inside RP1. A single data pin wou
 ## Next hardware gate
 
 An alternate solution needs documented LCD pins and clock limits, a receiver mode with sufficient bandwidth, and a host capable of producing the required edges. Verify these before designing an output program. For every candidate, require 60 distinct full-frame IDs per second at native RGB565, plus independent measurements of SCLK and displayed IDs. Do not count subframes or repeated IDs.
+
+## V3D and PIO loopback
+
+The [receiver inspection](display-g.md) identifies U1 and separates chip features from verified board features. The following experiment uses offscreen V3D, CPU readback and packing, two DMA directions and one RP1 state machine. It does not use KMS scanout, SPI pins or a panel.
+
+```sh
+make bench/pio_loop
+for mode in 1 2 4 4x5 4x5p; do
+    timeout -k 2 32 ./bench/pio_loop "$mode" 600 || exit 1
+done
+```
+
+Use the same Pi and libpio prerequisites as the sink, with two free DMA channels and a kernel supporting prequeued RX. The [loop](../bench/pio_loop.c) draws the [five-band scene](camera.md) into a native RGB565 renderbuffer. It verifies all marker centers for each ID, then packs two pixels per 32-bit word in display order. PIO shifts bits through X with OUT and IN instructions, most significant group first. The CPU checks every returned byte against the packed source. A readback failure or any mismatch aborts the run. Each row below covers 600 unique 307,200-byte blocks. A warm-up render of ID zero is excluded.
+
+| Mode | Internal grouping | Verified payload, Mbit/s | Blocks/s | Worst interval, ms | Intervals over 1/60 s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 1 bit per 2 system cycles | 95.084 | 38.690 | 25.947 | 600 |
+| 2 | 2 bits per 2 cycles | 180.773 | 73.557 | 14.060 | 0 |
+| 4 | 4 bits per 4 cycles | 183.073 | 74.492 | 13.994 | 0 |
+| 4x5 | 4 bits per 5 cycles | 147.823 | 60.149 | 16.738 | 6 |
+| 4x5p | 4 bits per 5 cycles, render ahead | 156.038 | 63.492 | 16.890 | 1 |
+
+[Raw measurements](../results/pio-loop.txt) include rendering, packing, RX submission, TX, RX completion and comparison. The nominal 160 Mbit/s modes use three extra delay cycles across two instructions at 200 MHz. In `4x5p` the next frame is rendered after TX submission and before waiting for RX. The first interval includes pipeline startup. No mismatches occurred. One interval still exceeded the budget in the pipelined run.
+
+Groups correspond to internal shifts only. There is no output clock, and the test does not include a hardware receiver, setup and hold, downstream pixel writes or scanout. Do not compare these figures directly with physical frame rates. For camera preparation see [the optical procedure](camera.md).

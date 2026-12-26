@@ -20,14 +20,7 @@
 #define W 480
 #define H 320
 #define METRICS "/sys/bus/spi/devices/spi0.0/metrics"
-#define MUST(x)                                                                \
-	do {                                                                   \
-		if (!(x)) {                                                    \
-			fprintf(stderr, "failed line %d: %s\n", __LINE__, #x); \
-			perror("system");                                      \
-			exit(1);                                               \
-		}                                                              \
-	} while (0)
+#include "scene.h"
 typedef unsigned long long U;
 struct stats {
 	U full, part, bytes, errors, hz, copy, pixels, total;
@@ -132,24 +125,7 @@ static EGLSurface surface;
 static EGLContext ctx;
 static struct gbm_device *gbm;
 static struct gbm_surface *window;
-static GLuint program;
-static GLint uniform_id;
-static void shader(GLenum type, const char *source)
-{
-	GLuint s = glCreateShader(type);
-	glShaderSource(s, 1, &source, NULL);
-	glCompileShader(s);
-	GLint ok;
-	glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-	if (!ok) {
-		char log[2048];
-		glGetShaderInfoLog(s, sizeof log, NULL, log);
-		fprintf(stderr, "%s\n", log);
-	}
-	MUST(ok);
-	glAttachShader(program, s);
-	glDeleteShader(s);
-}
+static int optical;
 static void gpu_init(uint32_t format)
 {
 	gbm = gbm_create_device(fd);
@@ -185,23 +161,7 @@ static void gpu_init(uint32_t format)
 	printf("renderer=%s format=%.4s\n", glGetString(GL_RENDERER),
 	       (char *)&format);
 	MUST(strstr((const char *)glGetString(GL_RENDERER), "V3D"));
-	glDisable(GL_DITHER);
-	program = glCreateProgram();
-	shader(GL_VERTEX_SHADER,
-	       "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}");
-	shader(GL_FRAGMENT_SHADER,
-	       "#version 300 es\nprecision highp float;precision highp int;uniform uint frame;out vec4 color;"
-	       "void main(){vec2 p=gl_FragCoord.xy;float t=float(frame%4096u)*.041;"
-	       "vec2 q=(p-vec2(240.,160.))/160.;float r=length(q-.35*vec2(sin(t),cos(t)));"
-	       "vec3 rgb=.5+.5*cos(vec3(1.,3.,5.)+r*18.-3.*t+sin(q.x*7.+t)*2.);"
-	       "if(p.y<16.||p.y>304.)rgb=vec3(float((frame>>uint(p.x/20.))&1u));color=vec4(rgb,1.);}");
-	glLinkProgram(program);
-	GLint ok;
-	glGetProgramiv(program, GL_LINK_STATUS, &ok);
-	MUST(ok);
-	glUseProgram(program);
-	uniform_id = glGetUniformLocation(program, "frame");
-	MUST(uniform_id >= 0);
+	scene_init(optical);
 }
 static void release_fb(struct gbm_bo *bo, void *user)
 {
@@ -210,7 +170,7 @@ static void release_fb(struct gbm_bo *bo, void *user)
 }
 static uint32_t draw(unsigned id, struct gbm_bo **out)
 {
-	glUniform1ui(uniform_id, id);
+	glUniform1ui(uniform_id, optical ? marker(id) : id);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 	MUST(eglSwapBuffers(display, surface));
 	struct gbm_bo *bo = gbm_surface_lock_front_buffer(window);
@@ -252,15 +212,19 @@ int main(int argc, char **argv)
 	long count;
 	if (argc < 3 || argc > 5)
 		return 2;
-	while (test <= GPU && strcmp(names[test], argv[1]))
+	optical = !strcmp(argv[1], "optical");
+	if (optical)
+		test = GPU;
+	while (!optical && test <= GPU && strcmp(names[test], argv[1]))
 		test++;
 	count = strtol(argv[2], &end, 10);
-	if (test > GPU || count < 1 || count > 16000000 ||
+	if ((optical && (*end || count > 65535)) || test > GPU || count < 1 ||
+	    count > 16000000 ||
 	    (*end && (strcmp(end, "s") || test != GPU || count > 86400)) ||
 	    (argc > 3 && strcmp(argv[3], "rg16") && strcmp(argv[3], "xr24")) ||
 	    (argc > 4 && strcmp(argv[4], "serial"))) {
 		fprintf(stderr,
-			"flip bars|noise|checker|gradient|motion|patch|gpu frames [rg16|xr24] [serial]\n");
+			"flip bars|noise|checker|gradient|motion|patch|gpu|optical frames [rg16|xr24] [serial]\n");
 		return 2;
 	}
 	if (*end)
@@ -357,8 +321,8 @@ int main(int argc, char **argv)
 		slow += dt[i];
 	printf("test=%s serial=%d n=%d seconds=%.6f full=%llu partial=%llu errors=%llu effective_Hz=%llu payload_bytes=%llu "
 	       "updates_s=%.3f Mbit_s=%.3f p95_ms=%.3f p99_ms=%.3f low1_fps=%.3f max_ms=%.3f task_cpu_pct=%.3f produce_ms=%.4f copy_ms=%.4f pixel_ms=%.4f flush_ms=%.4f\n",
-	       names[test], serial, n, elapsed, full, part, err, after.hz,
-	       bytes, (full + part) / elapsed, 8e-6 * bytes / elapsed,
+	       argv[1], serial, n, elapsed, full, part, err, after.hz, bytes,
+	       (full + part) / elapsed, 8e-6 * bytes / elapsed,
 	       dt[(95LL * n + 99) / 100 - 1] * 1000,
 	       dt[(99LL * n + 99) / 100 - 1] * 1000, low_n / slow,
 	       dt[n - 1] * 1000, 100 * cpu / elapsed, prod * 1000 / n,

@@ -1,0 +1,7 @@
+SPI-1 current mode 480x320 40.689999 Hz
+before
+full=2 partial=23 bytes=1512704 errors=0 effective_hz=100000000 copy_ns=3201054 pixel_ns=122135852 total_ns=127436063
+renderer=V3D 7.1.10.2 size=480x320
+wayland_submissions=400
+after (including one second of desktop activity)
+full=402 partial=24 bytes=124422296 errors=0 effective_hz=100000000 copy_ns=279349784 pixel_ns=9975173409 total_ns=10267343528

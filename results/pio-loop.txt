@@ -1,0 +1,10 @@
+renderer=V3D 7.1.10.2 format=RGB565
+PIO_X GPIO=none bits=1 clkdiv=1 extra_cycles=0 overlap=0 blocks=600 bytes_each=307200 elapsed_s=15.508028 Mbit_s=95.084 blocks_s=38.690 max_ms=25.947 over_16.667ms=600 mismatches=0 dump=0
+renderer=V3D 7.1.10.2 format=RGB565
+PIO_X GPIO=none bits=2 clkdiv=1 extra_cycles=0 overlap=0 blocks=600 bytes_each=307200 elapsed_s=8.156964 Mbit_s=180.773 blocks_s=73.557 max_ms=14.060 over_16.667ms=0 mismatches=0 dump=0
+renderer=V3D 7.1.10.2 format=RGB565
+PIO_X GPIO=none bits=4 clkdiv=2 extra_cycles=0 overlap=0 blocks=600 bytes_each=307200 elapsed_s=8.054509 Mbit_s=183.073 blocks_s=74.492 max_ms=13.994 over_16.667ms=0 mismatches=0 dump=0
+renderer=V3D 7.1.10.2 format=RGB565
+PIO_X GPIO=none bits=4 clkdiv=1 extra_cycles=3 overlap=0 blocks=600 bytes_each=307200 elapsed_s=9.975151 Mbit_s=147.823 blocks_s=60.149 max_ms=16.738 over_16.667ms=6 mismatches=0 dump=0
+renderer=V3D 7.1.10.2 format=RGB565
+PIO_X GPIO=none bits=4 clkdiv=1 extra_cycles=3 overlap=1 blocks=600 bytes_each=307200 elapsed_s=9.450006 Mbit_s=156.038 blocks_s=63.492 max_ms=16.890 over_16.667ms=1 mismatches=0 dump=0
