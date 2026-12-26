@@ -1,0 +1,12 @@
+renderer=V3D 7.1.10.2 format=RGBA8
+mode=rgb666 payload_bytes=345600
+sparse=0 gpu_pack=0 p99_ms=14.425695 p999_ms=14.650492 task_cpu_pct=11.5224
+PIO_X GPIO=none bits=2 clkdiv=1 extra_cycles=0 overlap=1 blocks=1200 bytes_each=345600 elapsed_s=17.212391 Mbit_s=192.754 blocks_s=69.717 max_ms=16.491 over_16.667ms=0 verification=memcmp_pass dump=0
+renderer=V3D 7.1.10.2 format=RGBA8
+mode=rgb888 payload_bytes=460800
+sparse=0 gpu_pack=0 p99_ms=19.305426 p999_ms=19.530353 task_cpu_pct=9.5684
+PIO_X GPIO=none bits=2 clkdiv=1 extra_cycles=0 overlap=1 blocks=1200 bytes_each=460800 elapsed_s=22.966301 Mbit_s=192.616 blocks_s=52.250 max_ms=21.334 over_16.667ms=1200 verification=memcmp_pass dump=0
+renderer=V3D 7.1.10.2 format=RGBA8
+mode=rgb888x4 payload_bytes=460800
+sparse=0 gpu_pack=0 p99_ms=12.985196 p999_ms=13.026240 task_cpu_pct=14.6136
+PIO_X GPIO=none bits=4 clkdiv=1 extra_cycles=0 overlap=1 blocks=1200 bytes_each=460800 elapsed_s=15.551474 Mbit_s=284.454 blocks_s=77.163 max_ms=14.916 over_16.667ms=0 verification=memcmp_pass dump=0

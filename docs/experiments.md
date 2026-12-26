@@ -34,7 +34,7 @@ sudo rmmod turbospi_clock_query
 sudo dmesg | grep TurboSPI-query
 ```
 
-Do not repeat high-rate requests on other boards. The recorded sweep used a temporary spidev diagnostic on the verified Pi 5 controller. The distributed baseline keeps the 100 MHz cap. No optical or scope data was collected.
+Do not repeat high-rate requests on other boards. The recorded sweep used a temporary spidev diagnostic on the verified Pi 5 controller. The distributed baseline keeps the 100 MHz cap. No optical or scope data was collected during that sweep.
 
 The two-bit sink consumed more than 160 Mbit/s inside RP1. A single data pin would still need a complete 160 MHz clock waveform. A DMA buffer alone cannot create the missing clock edges.
 
@@ -66,3 +66,22 @@ Use the same Pi and libpio prerequisites as the sink, with two free DMA channels
 [Raw measurements](../results/pio-loop.txt) include rendering, packing, RX submission, TX, RX completion and comparison. The nominal 160 Mbit/s modes use three extra delay cycles across two instructions at 200 MHz. In `4x5p` the next frame is rendered after TX submission and before waiting for RX. The first interval includes pipeline startup. No mismatches occurred. One interval still exceeded the budget in the pipelined run.
 
 Groups correspond to internal shifts only. There is no output clock, and the test does not include a hardware receiver, setup and hold, downstream pixel writes or scanout. Do not compare these figures directly with physical frame rates. For camera preparation see [the optical procedure](camera.md).
+
+## Packing two pixels per PIO word on V3D
+
+In mode `4x5g` the shader exchanges adjacent x coordinates before drawing into an offscreen RGB565 buffer. This puts the first pixel into the high half of each little-endian 32-bit word. Readback goes directly into alternating TX arrays. The normal CPU packing pass is skipped. The program compares eight complete warm-up frames against CPU packing before claiming PIO. Rendering overlaps the previous DMA transaction. All returned data is still compared byte for byte.
+
+```sh
+make bench/pio_loop
+timeout -k 2 40 ./bench/pio_loop 4x5p 1500
+timeout -k 2 40 ./bench/pio_loop 4x5g 1500
+```
+
+[Results](../results/pio-pack.txt) include the first interval and exclude warm-up. Both modes use a nominal internal rate of 160 Mbit/s with no pin output.
+
+| Packing | Blocks/s | P99 ms | P99.9 ms | Max ms | Over 1/60 s | Process CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | 63.494 | 15.795 | 16.040 | 16.784 | 1 | 5.540% |
+| V3D | 63.565 | 15.829 | 15.945 | 16.641 | 0 | 5.048% |
+
+These are isolated short runs. GPU packing removes a CPU pass but retains GPU readback, kernel DMA buffer copies and RX verification. The 16.641 ms maximum leaves only about 26 µs before the budget. None of these numbers includes a physical LCD. The active SPI driver still requires staging for potentially imported DRM buffers, format conversion and DMA mapping. No unsafe direct DMA mapping or early completion was introduced.

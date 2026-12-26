@@ -45,7 +45,9 @@ static void shader(GLenum type, const char *source)
 	glAttachShader(program, s);
 	glDeleteShader(s);
 }
-static void scene_init(int optical)
+enum quantizer { NATIVE, NEAREST, BAYER };
+
+static void scene_init(int optical, enum quantizer mode, int ramp)
 {
 	glDisable(GL_DITHER);
 	program = glCreateProgram();
@@ -55,16 +57,31 @@ static void scene_init(int optical)
 	       "#version 300 es\n"
 	       "precision highp float; precision highp int;\n"
 	       "uniform uint frame; uniform bool optical; out vec4 color;\n"
+	       "uniform int mode; uniform bool ramp, swapPair;\n"
+	       "vec3 quantize565(vec3 c, ivec2 pos) {\n"
+	       "  const vec3 levels = vec3(31.,63.,31.);\n"
+	       "  const int ranks[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);\n"
+	       "  int rank = ranks[(pos.x & 3) + 4*(pos.y & 3)];\n"
+	       "  float bias = mode == 2 ? (float(rank) + .5)/16. : .5;\n"
+	       "  return floor(clamp(c,0.,1.)*levels + bias)/levels;\n"
+	       "}\n"
 	       "void main() {\n"
 	       "  vec2 p = gl_FragCoord.xy;\n"
+	       "  if (swapPair) p.x = float(int(p.x)^1)+.5;\n"
 	       "  uint id = optical ? ((frame >> 4u) & 65535u) : frame % 4096u;\n"
 	       "  float t = float(id) * .041;\n"
 	       "  vec2 q = (p - vec2(240.,160.)) / 160.;\n"
 	       "  float r = length(q - .35 * vec2(sin(t),cos(t)));\n"
 	       "  vec3 rgb = .5 + .5*cos(vec3(1.,3.,5.) + r*18. - 3.*t + sin(q.x*7.+t)*2.);\n"
+	       "  if (ramp) {\n"
+	       "    float v = (p.x - .5) / 479.;\n"
+	       "    rgb = p.y < 80. ? vec3(v,0.,0.) : p.y < 160. ? vec3(0.,v,0.) :\n"
+	       "          p.y < 240. ? vec3(0.,0.,v) : vec3(v);\n"
+	       "  }\n"
+	       "  if (mode != 0) rgb = quantize565(rgb, ivec2(p));\n"
 	       "  float y = abs(p.y - 160.);\n"
 	       "  bool band = optical ? min(y,min(abs(y-80.),abs(y-150.))) < 7. : y > 144.;\n"
-	       "  if (band) rgb = vec3(float((frame >> uint(p.x/(optical ? 15. : 20.))) & 1u));\n"
+	       "  if (!ramp && band) rgb = vec3(float((frame >> uint(p.x/(optical ? 15. : 20.))) & 1u));\n"
 	       "  color = vec4(rgb,1.);\n"
 	       "}");
 	glLinkProgram(program);
@@ -72,6 +89,8 @@ static void scene_init(int optical)
 	glGetProgramiv(program, GL_LINK_STATUS, &ok);
 	MUST(ok);
 	glUseProgram(program);
+	glUniform1i(glGetUniformLocation(program, "mode"), mode);
+	glUniform1i(glGetUniformLocation(program, "ramp"), ramp);
 	glUniform1i(glGetUniformLocation(program, "optical"), optical);
 	uniform_id = glGetUniformLocation(program, "frame");
 	MUST(uniform_id >= 0);

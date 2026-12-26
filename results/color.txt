@@ -1,0 +1,10 @@
+renderer=V3D 7.1.10.2 format=RGB565
+mode=nearest ramp=red pixel_mae=2.052158 tile4_mae=1.582910 tile4_max=3.254260
+mode=nearest ramp=green pixel_mae=1.009792 tile4_mae=0.549893 tile4_max=1.221046
+mode=nearest ramp=blue pixel_mae=2.052158 tile4_mae=1.582910 tile4_max=3.254260
+mode=nearest ramp=gray pixel_mae=1.704703 tile4_mae=1.238571 tile4_max=3.254260
+renderer=V3D 7.1.10.2 format=RGB565
+mode=bayer ramp=red pixel_mae=2.736444 tile4_mae=0.344030 tile4_max=0.975634
+mode=bayer ramp=green pixel_mae=1.348986 tile4_mae=0.185269 tile4_max=0.408776
+mode=bayer ramp=blue pixel_mae=2.736444 tile4_mae=0.344030 tile4_max=0.975634
+mode=bayer ramp=gray pixel_mae=2.273958 tile4_mae=0.291110 tile4_max=0.975634

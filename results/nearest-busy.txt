@@ -1,0 +1,4 @@
+renderer=V3D 7.1.10.2 size=480x320
+wayland_submissions=1400 seconds=37.489801 task_cpu_pct=0.894
+nearest.csv rows 1397 full 1399 partial 0 errors 0
+Two coalesced intervals. No per-completion percentiles.

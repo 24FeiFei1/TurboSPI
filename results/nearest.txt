@@ -1,0 +1,8 @@
+renderer=V3D 7.1.10.2 size=480x320
+wayland_submissions=1400 seconds=36.967076 task_cpu_pct=0.505
+nearest.csv rows 1399 full 1399 partial 0 errors 0
+steady=1379 full_per_s=37.8962 payload_eff_pct=93.134
+elapsed_ms avg=26.387860 p99=26.529833 p999=27.158505 max=27.325100
+copy_ms avg=0.731467 p99=0.815585 p999=0.881852 max=0.898502
+pixel_ms avg=24.627325 p99=24.645498 p999=24.742682 max=24.753273
+total_ms avg=25.388188 p99=25.487498 p999=25.585085 max=25.594549

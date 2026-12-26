@@ -126,6 +126,7 @@ static EGLContext ctx;
 static struct gbm_device *gbm;
 static struct gbm_surface *window;
 static int optical;
+static enum quantizer mode;
 static void gpu_init(uint32_t format)
 {
 	gbm = gbm_create_device(fd);
@@ -161,7 +162,7 @@ static void gpu_init(uint32_t format)
 	printf("renderer=%s format=%.4s\n", glGetString(GL_RENDERER),
 	       (char *)&format);
 	MUST(strstr((const char *)glGetString(GL_RENDERER), "V3D"));
-	scene_init(optical);
+	scene_init(optical, mode, 0);
 }
 static void release_fb(struct gbm_bo *bo, void *user)
 {
@@ -212,7 +213,8 @@ int main(int argc, char **argv)
 	long count;
 	if (argc < 3 || argc > 5)
 		return 2;
-	optical = !strcmp(argv[1], "optical");
+	mode = !strcmp(argv[1], "bayer") ? BAYER : NATIVE;
+	optical = mode == BAYER || !strcmp(argv[1], "optical");
 	if (optical)
 		test = GPU;
 	while (!optical && test <= GPU && strcmp(names[test], argv[1]))
@@ -224,7 +226,7 @@ int main(int argc, char **argv)
 	    (argc > 3 && strcmp(argv[3], "rg16") && strcmp(argv[3], "xr24")) ||
 	    (argc > 4 && strcmp(argv[4], "serial"))) {
 		fprintf(stderr,
-			"flip bars|noise|checker|gradient|motion|patch|gpu|optical frames [rg16|xr24] [serial]\n");
+			"flip bars|noise|checker|gradient|motion|patch|gpu|optical|bayer frames [rg16|xr24] [serial]\n");
 		return 2;
 	}
 	if (*end)

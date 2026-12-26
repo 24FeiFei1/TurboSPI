@@ -1,0 +1,6 @@
+renderer=V3D 7.1.10.2 format=RGB565
+gpu_pack=0 p99_ms=15.795481 p999_ms=16.039752 task_cpu_pct=5.5399
+PIO_X GPIO=none bits=4 clkdiv=1 extra_cycles=3 overlap=1 blocks=1500 bytes_each=307200 elapsed_s=23.624150 Mbit_s=156.044 blocks_s=63.494 max_ms=16.784 over_16.667ms=1 mismatches=0 dump=0
+renderer=V3D 7.1.10.2 format=RGB565
+gpu_pack=1 p99_ms=15.828586 p999_ms=15.944866 task_cpu_pct=5.0479
+PIO_X GPIO=none bits=4 clkdiv=1 extra_cycles=3 overlap=1 blocks=1500 bytes_each=307200 elapsed_s=23.597961 Mbit_s=156.217 blocks_s=63.565 max_ms=16.641 over_16.667ms=0 mismatches=0 dump=0

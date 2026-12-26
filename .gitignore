@@ -15,3 +15,4 @@ results/stress-*/
 bench/pio_sink
 bench/pio_loop
 bench/preview
+bench/color

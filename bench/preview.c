@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Display the marker scene without displacing the desktop DRM master.
 #include <string.h>
+#include <time.h>
 #include <SDL.h>
 #include "scene.h"
+
+static double seconds(clockid_t clock)
+{
+	struct timespec ts;
+	clock_gettime(clock, &ts);
+	return ts.tv_sec + ts.tv_nsec * 1e-9;
+}
 
 int main(int argc, char **argv)
 {
@@ -14,7 +22,16 @@ int main(int argc, char **argv)
 	char *end;
 	long n;
 
-	if (argc != 2)
+	enum quantizer mode = NATIVE;
+
+	if (argc == 3) {
+		if (!strcmp(argv[2], "bayer"))
+			mode = BAYER;
+		else if (!strcmp(argv[2], "nearest"))
+			mode = NEAREST;
+		else
+			return 2;
+	} else if (argc != 2)
 		return 2;
 	n = strtol(argv[1], &end, 10);
 	if (n < 1 || n > 65535 || *end)
@@ -41,7 +58,9 @@ int main(int argc, char **argv)
 	printf("renderer=%s size=%dx%d\n", renderer, w, h);
 	SDL_ShowCursor(SDL_DISABLE);
 	glViewport(0, 0, w, h);
-	scene_init(1);
+	scene_init(1, mode, 0);
+	double start = seconds(CLOCK_MONOTONIC);
+	double cpu = seconds(CLOCK_PROCESS_CPUTIME_ID);
 	for (int id = 1; id <= n; id++) {
 		while (SDL_PollEvent(&event))
 			if (event.type == SDL_QUIT ||
@@ -55,7 +74,10 @@ int main(int argc, char **argv)
 		submitted++;
 	}
 done:
-	printf("wayland_submissions=%d\n", submitted);
+	cpu = seconds(CLOCK_PROCESS_CPUTIME_ID) - cpu;
+	double elapsed = seconds(CLOCK_MONOTONIC) - start;
+	printf("wayland_submissions=%d seconds=%.6f task_cpu_pct=%.3f\n",
+	       submitted, elapsed, 100 * cpu / elapsed);
 	glDeleteProgram(program);
 	SDL_GL_DeleteContext(ctx);
 	SDL_DestroyWindow(win);
