@@ -1,5 +1,6 @@
 name: Build and validate
 on:
+  workflow_dispatch:
   push:
     branches: [main, experimental/60hz]
   pull_request:
@@ -36,3 +37,11 @@ jobs:
             curl --retry 3 -fsSL "$base/$f" -o "$RUNNER_TEMP/$f"
           done
           perl "$RUNNER_TEMP/checkpatch.pl" --no-tree --file driver/turbospi.c
+      - name: Verify release tree
+        run: |
+          test -z "$(git ls-files '*.ko' '*.o' '*.dtbo' '*.pem' '*.key' '*.log')"
+          git diff --exit-code
+          if [ -f bench/limits.py ]; then
+            python3 bench/limits.py | diff -u results/clock-model.txt -
+            perl "$RUNNER_TEMP/checkpatch.pl" --no-tree --file bench/clock_query/turbospi_clock_query.c
+          fi
