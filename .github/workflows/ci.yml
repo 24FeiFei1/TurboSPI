@@ -17,16 +17,19 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y device-tree-compiler libdrm-dev libgbm-dev libegl-dev libgles-dev libsdl2-dev librsvg2-bin shellcheck
+          sudo apt-get install -y device-tree-compiler libdrm-dev libgbm-dev libegl-dev libgles-dev libsdl2-dev librsvg2-bin shellcheck iverilog
       - name: Compile benchmarks and overlay
         run: |
-          make -j2 CFLAGS="-std=gnu11 -Wall -Wextra -Werror -O2" bench/flip bench/preview bench/baseline driver/turbospi.dtbo
+          make -j2 CFLAGS="-std=gnu11 -Wall -Wextra -Werror -O2" bench/flip bench/preview bench/color bench/baseline driver/turbospi.dtbo
           test "$(fdtget driver/turbospi.dtbo /fragment@0/__overlay__/display@0 spi-max-frequency)" = 20000000
       - name: Validate scripts and recorded measurements
         run: |
-          shellcheck scripts/*.sh scripts/activate
+          shellcheck scripts/*.sh scripts/activate sim/test.sh
           python3 -m compileall -q bench scripts
           python3 bench/optical.py --self-test
+          set -o pipefail
+          bash sim/test.sh | grep "^bpp=" | diff -u <(grep "^bpp=" results/receiver.txt) -
+          for mode in nearest bayer; do python3 bench/observe.py results/$mode.csv | diff -u <(tail -n +3 results/$mode.txt) -; done
           python3 scripts/graphics.py
           git diff --exit-code -- assets/graphics
           for f in assets/graphics/*.svg; do rsvg-convert "$f" -o "$RUNNER_TEMP/check.png"; done

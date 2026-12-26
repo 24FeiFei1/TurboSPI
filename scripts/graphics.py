@@ -237,3 +237,130 @@ save(
     "fbcp-ili9341 uses a display snapshot. TurboSPI takes a DRM plane directly.",
     s,
 )
+
+# Board evidence. Physical pad assignments are intentionally separate from roles.
+s = head("DISPLAY-G   /   BOARD INSPECTION", "Connector and signal map", "480 × 320")
+s += box(48, 164, 260, 276, 14, "#24203F", "#8B66EB")
+s += text(68, 199, "Pi header   2 × 13", 22, white, True)
+for i, (pin, signal) in enumerate(
+    [
+        ("18", "D/C      GPIO24"),
+        ("19", "MOSI     GPIO10"),
+        ("22", "RESET    GPIO25"),
+        ("23", "SCLK     GPIO11"),
+        ("24", "CE0      GPIO8"),
+    ]
+):
+    y = 240 + i * 41
+    s += text(70, y, pin, 17, green, True, mono=True) + text(
+        120, y, signal, 17, white, mono=True
+    )
+s += box(388, 167, 325, 155, 14, "#2A2147", "#AC8CFF")
+s += text(409, 203, "U1   GOWIN GW1NZ-1", 21, white, True)
+s += text(409, 238, "QN48   ·   41 user I/Os", 18, purple)
+s += text(409, 273, "Probable display bridge", 18, muted)
+s += text(409, 300, "Pad routing unknown", 17, muted)
+s += box(805, 167, 267, 155, 14, "#24203F", "#AC8CFF")
+s += text(826, 203, "LCD flex", 21, white, True) + text(
+    826, 238, "40 contacts visible", 18, purple
+)
+s += text(826, 273, "Bus width unknown", 17, muted) + text(
+    826, 300, "Controller unverified", 17, muted
+)
+s += box(388, 364, 325, 106, 14, "#24203F", "#8E76B5")
+s += text(409, 401, "U3   XPT2046", 21, white, True) + text(
+    409, 436, "Resistive touch", 18, muted
+)
+s += box(805, 364, 267, 106, 14, "#1B192E", "#655D7B")
+s += text(826, 401, "U5   8 leads", 21, white, True) + text(
+    826, 436, "Function unknown", 18, muted
+)
+for a, b, y in [(308, 388, 246), (713, 805, 246), (308, 388, 410)]:
+    s += f'<path d="M{a} {y} H{b}" stroke="{purple}" stroke-width="3" stroke-dasharray="7 6" fill="none"/>'
+s += line(44, 503, 1076, 503)
+s += text(
+    48,
+    543,
+    "Green numbers identify tested host pins. Dashed paths indicate inferred board routing.",
+    19,
+    white,
+)
+s += text(
+    48,
+    578,
+    "Pin 21 is assigned to touch output. SPI0 SIO2 and SIO3 are outside this connector.",
+    18,
+    muted,
+)
+save(
+    "board",
+    612,
+    "Display-G connector map",
+    "Header functions, probable bridge and unknown PCB connections.",
+    s,
+)
+
+
+def records(file):
+    return [
+        dict(t.split("=", 1) for t in line.split() if "=" in t)
+        for line in (root / "results" / file).read_text().splitlines()
+    ]
+
+
+def metric(file, name):
+    return next(r for r in records(file) if name in r)
+
+
+s = head("V3D   /   RGB565", "Gradient error and frame timing", "4 × 4 Bayer")
+s += text(
+    48, 158, "Mean absolute error in 8-bit code values   /   gray ramp", 19, muted
+)
+for i, key in enumerate(("tile4_mae", "pixel_mae")):
+    label = ("4 × 4 area", "Individual pixels")[i]
+    s += text(48, 212 + i * 108, label, 19, white, True)
+    for j, mode in enumerate(("nearest", "bayer")):
+        value = float(
+            next(
+                r
+                for r in records("color.txt")
+                if r.get("mode") == mode and r.get("ramp") == "gray"
+            )[key]
+        )
+        y = 195 + i * 108 + j * 39
+        s += text(270, y + 12, mode.title(), 18, muted)
+        s += box(380, y - 5, 550, 19, 9, "#312C45") + box(
+            380,
+            y - 5,
+            round(550 * value / 2.5, 2),
+            19,
+            9,
+            ("url(#bar)" if j else "#7669A4"),
+        )
+        s += text(1072, y + 12, f"{value:.3f}", 20, white, True, "end", True)
+s += line(44, 390, 1076, 390)
+s += text(48, 427, "Wayland   /   observed full-update intervals in ms", 19, muted)
+for i, (name, x) in enumerate(
+    zip(["Mean", "P99", "P99.9", "Maximum"], [382, 590, 806, 1068])
+):
+    s += text(x, 473, name, 18, purple, True, "end")
+    for j, mode in enumerate(("nearest", "bayer")):
+        y = 516 + j * 41
+        if i == 0:
+            s += text(48, y, mode.title(), 20, white, True)
+        value = metric(mode + ".txt", "p999")[("avg", "p99", "p999", "max")[i]]
+        s += text(x, y, f"{float(value):.3f}", 20, white, True, "end", True)
+s += text(
+    48,
+    612,
+    "1,379 intervals per mode. Host observations exclude window transitions. No optical latency inferred.",
+    17,
+    muted,
+)
+save(
+    "dither",
+    645,
+    "RGB565 spatial dithering",
+    "Area and pixel errors in GPU readback with host-side transfer intervals.",
+    s,
+)

@@ -69,6 +69,18 @@ The [spidev baseline](results/baseline.txt) used 75 writes of 4 KiB per frame. T
 
 The display path includes one staging copy. DMA handles the large SPI transfer. Rendering overlaps the previous transfer through KMS page flips. The driver waits for SPI completion before reusing its buffer. See [measurement methods and limitations](docs/benchmarks.md) for the counter boundaries and the observed long-tail stalls.
 
+## Experimental measurements
+
+![V3D gray ramp errors and Wayland update intervals](assets/graphics/dither.svg)
+
+[Spatial dithering](docs/color.md) reduced the error of 4 × 4 area averages while increasing individual pixel error. The opt-in shader uses the same 307,200-byte RGB565 payload. The [camera recording](docs/camera.md#handheld-recording-of-the-100-mhz-path) yielded 759 distinct IDs on at least one band. No camera sample showed five valid matching bands. A calibrated full-frame optical rate remains open.
+
+![Display-G header and probable signal paths](assets/graphics/board.svg)
+
+The [PCB inspection](docs/display-g.md#complete-pcb-photograph) shows a 26-position socket and 40 flex contacts. The [GPU packing test](docs/experiments.md#packing-two-pixels-per-pio-word-on-v3d) returned 1,500 correct blocks through RP1 PIO. It drove no display pins.
+
+The [alternate receiver study](docs/lanes.md) compares the supplied MHS pinout, nonadjacent GPIO10/GPIO24 packing, single-lane DDR and dense RGB666/RGB888 transfers. Its [simulated receiver](sim/receiver.v) has no hardware pin assignments. Dithering is off by default.
+
 ## The 60 FPS target
 
 At 480 × 320 × 16 bits, 60 full frames require **147.456 Mbit/s** before commands and idle time. A 100 MHz single-data-line link takes at least 24.576 ms per frame. The target allows 16.667 ms.
