@@ -1,0 +1,13 @@
+KDIR ?= /lib/modules/$(shell uname -r)/build
+CFLAGS += -Wall -Wextra -O3 -std=gnu11
+.PHONY: all module clean
+all: module driver/turbospi.dtbo bench/baseline bench/flip
+module:
+	$(MAKE) -C $(KDIR) M=$(CURDIR)/driver modules
+driver/turbospi.dtbo: driver/turbospi-overlay.dts
+	dtc -Wno-unique_unit_address -@ -I dts -O dtb -o $@ $<
+bench/flip: bench/flip.c
+	$(CC) $(CFLAGS) $< -o $@ $(shell pkg-config --cflags --libs libdrm gbm egl glesv2)
+clean:
+	$(MAKE) -C $(KDIR) M=$(CURDIR)/driver clean
+	$(RM) driver/turbospi.dtbo bench/baseline bench/flip

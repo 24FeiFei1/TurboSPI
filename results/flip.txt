@@ -1,0 +1,14 @@
+test=bars serial=0 n=180 seconds=4.506311 full=180 partial=0 errors=0 effective_Hz=100000000 payload_bytes=55296000 updates_s=39.944 Mbit_s=98.166 p95_ms=25.041 p99_ms=25.072 low1_fps=39.606 task_cpu_pct=1.489 produce_ms=0.3607 copy_ms=0.2705 pixel_ms=24.6243 flush_ms=25.0178
+test=noise serial=0 n=180 seconds=4.543998 full=180 partial=0 errors=0 effective_Hz=100000000 payload_bytes=55296000 updates_s=39.613 Mbit_s=97.352 p95_ms=25.359 p99_ms=25.560 low1_fps=38.991 task_cpu_pct=2.325 produce_ms=0.5731 copy_ms=0.4653 pixel_ms=24.6340 flush_ms=25.2236
+test=checker serial=0 n=180 seconds=4.504975 full=180 partial=0 errors=0 effective_Hz=100000000 payload_bytes=55296000 updates_s=39.956 Mbit_s=98.195 p95_ms=25.041 p99_ms=25.160 low1_fps=39.350 task_cpu_pct=2.520 produce_ms=0.6176 copy_ms=0.2592 pixel_ms=24.6259 flush_ms=25.0078
+test=gradient serial=0 n=180 seconds=4.508642 full=180 partial=0 errors=0 effective_Hz=100000000 payload_bytes=55296000 updates_s=39.923 Mbit_s=98.116 p95_ms=25.060 p99_ms=25.063 low1_fps=39.241 task_cpu_pct=3.428 produce_ms=0.8469 copy_ms=0.2688 pixel_ms=24.6363 flush_ms=25.0282
+test=motion serial=0 n=180 seconds=4.508567 full=180 partial=0 errors=0 effective_Hz=100000000 payload_bytes=55296000 updates_s=39.924 Mbit_s=98.117 p95_ms=25.051 p99_ms=25.066 low1_fps=39.311 task_cpu_pct=3.033 produce_ms=0.7472 copy_ms=0.2569 pixel_ms=24.6471 flush_ms=25.0272
+test=patch serial=0 n=1500 seconds=1.275042 full=0 partial=1500 errors=0 effective_Hz=100000000 payload_bytes=12288000 updates_s=1176.432 Mbit_s=77.099 p95_ms=0.853 p99_ms=0.890 low1_fps=820.631 task_cpu_pct=10.231 produce_ms=0.0187 copy_ms=0.0065 pixel_ms=0.6952 flush_ms=0.8243
+renderer=V3D 7.1.10.2 format=XR24
+test=gpu serial=1 n=320 seconds=8.316558 full=320 partial=0 errors=0 effective_Hz=100000000 payload_bytes=98304000 updates_s=38.477 Mbit_s=94.562 p95_ms=25.986 p99_ms=26.016 low1_fps=36.725 task_cpu_pct=0.299 produce_ms=0.0746 copy_ms=0.7812 pixel_ms=24.6321 flush_ms=25.5330
+renderer=V3D 7.1.10.2 format=XR24
+test=gpu serial=0 n=320 seconds=8.209282 full=320 partial=0 errors=0 effective_Hz=100000000 payload_bytes=98304000 updates_s=38.980 Mbit_s=95.798 p95_ms=25.645 p99_ms=25.649 low1_fps=37.113 task_cpu_pct=0.302 produce_ms=0.0744 copy_ms=0.8675 pixel_ms=24.6304 flush_ms=25.6172
+renderer=V3D 7.1.10.2 format=RG16
+test=gpu serial=1 n=320 seconds=8.236102 full=320 partial=0 errors=0 effective_Hz=100000000 payload_bytes=98304000 updates_s=38.853 Mbit_s=95.486 p95_ms=25.416 p99_ms=25.575 low1_fps=19.182 task_cpu_pct=0.322 produce_ms=0.3925 copy_ms=0.2294 pixel_ms=24.6352 flush_ms=24.9849
+renderer=V3D 7.1.10.2 format=RG16
+test=gpu serial=0 n=320 seconds=8.003803 full=320 partial=0 errors=0 effective_Hz=100000000 payload_bytes=98304000 updates_s=39.981 Mbit_s=98.257 p95_ms=25.047 p99_ms=25.151 low1_fps=38.317 task_cpu_pct=0.289 produce_ms=0.0703 copy_ms=0.2325 pixel_ms=24.6339 flush_ms=24.9807

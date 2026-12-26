@@ -1,0 +1,26 @@
+name: Driver fault
+description: Report a reproducible display, boot, or transfer fault
+body:
+  - type: markdown
+    attributes:
+      value: Remove personal data, serial numbers, addresses and credentials. Report security vulnerabilities privately.
+  - type: textarea
+    id: platform
+    attributes:
+      label: Hardware and software
+      description: Pi revision, panel marking and wiring, kernel release, Mesa version, commit and requested SPI rate.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction and observed behavior
+      description: Include the last working version, expected output and whether the desktop or direct KMS was active.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted diagnostics
+      description: Include TurboSPI metrics and relevant SPI or DRM errors only.
+      render: text

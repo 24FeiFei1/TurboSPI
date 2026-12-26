@@ -1,0 +1,5 @@
+spidev requested_MHz=20 chunk=4096 complete=14 seconds=1.751400 fps=7.994 task_cpu_pct=0.86
+spidev requested_MHz=25 chunk=4096 complete=24 seconds=2.415569 fps=9.936 task_cpu_pct=1.11
+spidev requested_MHz=34 chunk=4096 complete=36 seconds=2.756421 fps=13.060 task_cpu_pct=1.75
+spidev requested_MHz=50 chunk=4096 complete=60 seconds=3.124490 fps=19.203 task_cpu_pct=2.54
+spidev requested_MHz=100 chunk=4096 complete=180 seconds=4.960225 fps=36.289 task_cpu_pct=4.68

@@ -1,0 +1,38 @@
+name: Build and validate
+on:
+  push:
+    branches: [main, experimental/60hz]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler libdrm-dev libgbm-dev libegl-dev libgles-dev librsvg2-bin shellcheck
+      - name: Compile benchmarks and overlay
+        run: |
+          make -j2 CFLAGS="-std=gnu11 -Wall -Wextra -Werror -O2" bench/flip bench/baseline driver/turbospi.dtbo
+          test "$(fdtget driver/turbospi.dtbo /fragment@0/__overlay__/display@0 spi-max-frequency)" = 20000000
+      - name: Validate scripts and recorded measurements
+        run: |
+          shellcheck scripts/*.sh scripts/activate
+          python3 -m compileall -q bench scripts
+          python3 bench/optical.py --self-test
+          python3 scripts/graphics.py
+          git diff --exit-code -- assets/graphics
+          for f in assets/graphics/*.svg; do rsvg-convert "$f" -o "$RUNNER_TEMP/check.png"; done
+      - name: Check kernel style
+        run: |
+          base=https://raw.githubusercontent.com/raspberrypi/linux/ba32401d1a428be5a16e4900d03ec8334f8e5a42/scripts
+          for f in checkpatch.pl spelling.txt const_structs.checkpatch; do
+            curl --retry 3 -fsSL "$base/$f" -o "$RUNNER_TEMP/$f"
+          done
+          perl "$RUNNER_TEMP/checkpatch.pl" --no-tree --file driver/turbospi.c

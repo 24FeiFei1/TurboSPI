@@ -1,0 +1,22 @@
+name: Performance measurement
+description: Document a repeatable throughput or optical measurement
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: Reproduction
+      description: Board, display, kernel, driver commit, exact workload, frame count and pixel format. Remove identifiers.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Measurement boundary
+      description: Give full-frame, partial and error deltas, duration, requested speed, effective speed and any probe measurement separately.
+    validations:
+      required: true
+  - type: textarea
+    id: optical
+    attributes:
+      label: Optical evidence
+      description: For panel refresh claims, provide capture rate, exposure, frame IDs, duplicates, gaps and mismatched rows.

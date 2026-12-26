@@ -1,0 +1,10 @@
+[Unit]
+Description=TurboSPI runtime display after SSH
+After=ssh.service
+OnFailure=turbospi-rollback.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/turbospi/activate
+TimeoutStartSec=40
+RemainAfterExit=yes

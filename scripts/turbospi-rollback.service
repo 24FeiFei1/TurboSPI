@@ -1,0 +1,6 @@
+[Unit]
+Description=Disarm TurboSPI after a failed start
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/turbospi/rollback.sh automatic
