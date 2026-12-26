@@ -1,0 +1,15 @@
+samples 4817
+complete_matches 0
+same_sample_support 1 unique 759 range [196] [958]
+same_sample_support 2 unique 753 range [196] [957]
+same_sample_support 3 unique 670 range [196] [956]
+same_sample_support 4 unique 0 range [] []
+same_sample_support 5 unique 0 range [] []
+mixed_id_delta_counts [(1, 1083)]
+pts_gaps_index_us [(1, 1238000), (28, 166511), (1448, 166523)]
+band A valid 2259 distinct 755 reversals 0 id_per_sample=0.15819188 conditional_at_240=37.9661
+band B valid 2266 distinct 753 reversals 0 id_per_sample=0.15819183 conditional_at_240=37.9660
+band C valid 2109 distinct 723 reversals 0 id_per_sample=0.15819095 conditional_at_240=37.9658
+band D valid 1948 distinct 686 reversals 0 id_per_sample=0.15819842 conditional_at_240=37.9676
+band E valid 1759 distinct 660 reversals 0 id_per_sample=0.15819746 conditional_at_240=37.9674
+observed_on_all_bands 654 first_occurrence_span_samples [(2, 1), (3, 47), (4, 184), (5, 228), (6, 177), (7, 17)]
