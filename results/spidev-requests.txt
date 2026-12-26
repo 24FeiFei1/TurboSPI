@@ -1,0 +1,24 @@
+clk_sys=200000000 request_MHz=100
+spidev requested_MHz=100 chunk=4096 complete=90 seconds=2.473630 fps=36.384 task_cpu_pct=4.59
+BAUDR=0x00000002 inferred_Hz=100000000
+errors=0
+timedout=0
+bytes_tx=27649992
+clk_sys=200000000 request_MHz=125
+spidev requested_MHz=125 chunk=4096 complete=90 seconds=2.480100 fps=36.289 task_cpu_pct=4.69
+BAUDR=0x00000002 inferred_Hz=100000000
+errors=0
+timedout=0
+bytes_tx=55299984
+clk_sys=200000000 request_MHz=160
+spidev requested_MHz=160 chunk=4096 complete=90 seconds=2.478482 fps=36.313 task_cpu_pct=4.67
+BAUDR=0x00000002 inferred_Hz=100000000
+errors=0
+timedout=0
+bytes_tx=82949976
+clk_sys=200000000 request_MHz=180
+spidev requested_MHz=180 chunk=4096 complete=90 seconds=2.478371 fps=36.314 task_cpu_pct=4.67
+BAUDR=0x00000002 inferred_Hz=100000000
+errors=0
+timedout=0
+bytes_tx=110599968

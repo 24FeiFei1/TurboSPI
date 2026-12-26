@@ -1,0 +1,40 @@
+2026-12-26T23:01:41+03:00
+6.18.65+rpt-rpi-2712
+      1f00018000-1f00028037 : 1f00018000.clocks clocks@18000
+0x1f00018014 0x00000002
+0x1f00018018 0x00000001
+0x1f00018020 0x00000004
+0x1f00020000 0x80000001
+0x1f00020008 0x00000014
+0x1f0002000c 0x00000000
+0x1f00020010 0x00051010
+xosc rate=50000000 parent=
+pll_sys_core rate=1000000000 parent=xosc
+pll_sys rate=200000000 parent=pll_sys_core
+clk_sys rate=200000000 parent=pll_sys
+          clk_sys                    6       6        0        200000000   0          0     50000      Y            1f00050000.spi                  no_connection_id
+                                                                                                                    1f00188000.dma                  cfgr-clk
+                                                                                                                    1f00100000.ethernet             hclk
+                                                                                                                    1f00100000.ethernet             pclk
+                                                                                                                    deviceless                      no_connection_id
+          pll_sys_pri_ph             1       1        0        100000000   0          0     50000      Y            deviceless                      no_connection_id
+             clk_vec                 0       0        0        100000000   0          0     50000      Y               deviceless                      no_connection_id
+             clk_dma                 2       2        0        100000000   0          0     50000      Y               1f00188000.dma                  core-clk
+                                                                                                                       deviceless                      no_connection_id
+ otg                                 0       0        0        480000000   0          0     50000      Y   deviceless                      no_connection_id
+CTRLR0 = 0x000f0100
+CTRLR1 = 0x00000000
+SSIENR = 0x00000001
+SER = 0x00000000
+BAUDR = 0x00000002
+TXFTLR = 0x00000000
+RXFTLR = 0x00000000
+TXFLR = 0x00000000
+RXFLR = 0x00000000
+SR = 0x00000006
+IMR = 0x00000002
+ISR = 0x00000000
+DMACR = 0x00000000
+DMATDLR = 0x00000004
+DMARDLR = 0x00000003
+RX_SAMPLE_DLY = 0x00000000

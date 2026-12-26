@@ -1,5 +1,7 @@
 # TurboSPI
 
+> Experimental branch · [Clock and PIO evidence](docs/experiments.md) · [Main branch](https://github.com/24FeiFei1/TurboSPI/tree/main)
+
 An experimental Linux DRM/KMS driver for a 480 × 320 SPI display on Raspberry Pi 5. It registers a native display connector, accepts frames from the desktop or a direct KMS application, and sends RGB565 pixels through RP1 SPI0. Both HDMI ports were disconnected during testing.
 
 **v0.1.0-alpha · 39.964 completed full frames/s · 60 FPS target open**

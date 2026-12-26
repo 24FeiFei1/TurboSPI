@@ -9,5 +9,11 @@ driver/turbospi.dtbo: driver/turbospi-overlay.dts
 bench/flip: bench/flip.c
 	$(CC) $(CFLAGS) $< -o $@ $(shell pkg-config --cflags --libs libdrm gbm egl glesv2)
 clean:
+	$(MAKE) -C $(KDIR) M=$(CURDIR)/bench/clock_query clean
 	$(MAKE) -C $(KDIR) M=$(CURDIR)/driver clean
-	$(RM) driver/turbospi.dtbo bench/baseline bench/flip
+	$(RM) driver/turbospi.dtbo bench/baseline bench/flip bench/pio_sink
+bench/pio_sink: bench/pio_sink.c
+	$(CC) $(CFLAGS) $< -o $@ $(shell pkg-config --cflags --libs libpio)
+.PHONY: clock-query
+clock-query:
+	$(MAKE) -C $(KDIR) M=$(CURDIR)/bench/clock_query modules

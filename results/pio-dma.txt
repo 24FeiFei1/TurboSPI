@@ -1,0 +1,21 @@
+2026-12-26T23:02:45+03:00
+libpio-dev:arm64	20261202-1
+libpio0:arm64	20261202-1
+10: a0    pn | hi // GPIO10 = SPI0_MOSI
+11: a0    pn | lo // GPIO11 = SPI0_SCLK
+139:       6563          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+PIO_NULL GPIO=none sm=0 bits_per_two_cycles=1 chunk=4096 blocks=60 elapsed_s=1.526179 Mbit_s=96.618 ms_per_block=25.436
+139:      11123          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+PIO_NULL GPIO=none sm=0 bits_per_two_cycles=1 chunk=32768 blocks=60 elapsed_s=1.484439 Mbit_s=99.335 ms_per_block=24.741
+139:      11723          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+PIO_NULL GPIO=none sm=0 bits_per_two_cycles=1 chunk=307204 blocks=60 elapsed_s=1.484159 Mbit_s=99.353 ms_per_block=24.736
+139:      11783          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+PIO_NULL GPIO=none sm=0 bits_per_two_cycles=2 chunk=4096 blocks=60 elapsed_s=0.800447 Mbit_s=184.217 ms_per_block=13.341
+139:      16343          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+PIO_NULL GPIO=none sm=0 bits_per_two_cycles=2 chunk=32768 blocks=60 elapsed_s=0.754953 Mbit_s=195.318 ms_per_block=12.583
+139:      16943          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+PIO_NULL GPIO=none sm=0 bits_per_two_cycles=2 chunk=307204 blocks=60 elapsed_s=0.753242 Mbit_s=195.762 ms_per_block=12.554
+139:      17003          0          0          0 rp1_irq_chip  40 Level     dw_axi_dmac_platform
+10: a0    pn | hi // GPIO10 = SPI0_MOSI
+11: a0    pn | lo // GPIO11 = SPI0_SCLK
+full=6488 partial=35 bytes=1995569424 errors=0 effective_hz=100000000 copy_ns=1618775493 pixel_ns=160061079944 total_ns=161855453516

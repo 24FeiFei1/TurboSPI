@@ -12,3 +12,4 @@ bench/flip
 *.log
 __pycache__/
 results/stress-*/
+bench/pio_sink

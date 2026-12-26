@@ -1,0 +1,8 @@
+[  435.943827] TurboSPI-query: SPI0 source before=200000000
+[  435.943839] TurboSPI-query: request=200000000 round_rate=200000000
+[  435.943842] TurboSPI-query: request=250000000 round_rate=-22
+[  435.943844] TurboSPI-query: request=294912000 round_rate=-22
+[  435.943847] TurboSPI-query: request=300000000 round_rate=-22
+[  435.943848] TurboSPI-query: request=320000000 round_rate=-22
+[  435.943850] TurboSPI-query: request=360000000 round_rate=-22
+[  435.943852] TurboSPI-query: SPI0 source after=200000000
