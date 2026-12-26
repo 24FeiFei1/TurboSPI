@@ -1,8 +1,8 @@
 # TurboSPI
 
-An experimental Linux DRM/KMS driver for a 480 × 320 SPI display on Raspberry Pi 5. It registers a native display connector, accepts frames from the desktop or a direct KMS application, and sends RGB565 pixels through RP1 SPI0. Both HDMI ports were disconnected during testing.
+A Linux DRM/KMS driver for a 480 × 320 SPI display on Raspberry Pi 5. It registers a native display connector, accepts frames from the desktop or a direct KMS application, and sends RGB565 pixels through RP1 SPI0. Both HDMI ports were disconnected during testing.
 
-**v0.1.0-alpha · 39.964 completed full frames/s · 60 FPS target open**
+**v0.1.0 · 39.964 full RGB565 transfers/s at 100 MHz**
 
 The [1,200-frame run](results/long-sample.txt) transferred 368,640,000 pixel bytes in 30.027 seconds with zero reported SPI errors. Each rendered frame carried a different sequence number. The counters stop at the SPI controller. Physical refresh, tearing and input-to-light latency still need external measurement.
 
@@ -21,31 +21,27 @@ The [1,200-frame run](results/long-sample.txt) transferred 368,640,000 pixel byt
 | Desktop | labwc on Wayland, XWayland applications, no HDMI sink |
 | SPI0 | CE0 on GPIO8, MOSI on GPIO10, SCLK on GPIO11, D/C on GPIO24, active-low reset on GPIO25 |
 
-Only the tested wiring and display protocol are known to work. The exact LCD controller, bridge silicon and rated input clock have not been independently identified. A similar product name does not establish compatibility. The overlay reserves SPI0 and disables both spidev nodes. Touch and backlight control are outside the driver.
+Only the tested wiring and display protocol are known to work. The LCD controller and the safe input clock of other revisions are unverified. A similar product name does not establish compatibility. The overlay reserves SPI0 and disables both spidev nodes. Touch and backlight control are outside the driver.
 
 ## Installation
 
-Use a Pi 5 with matching kernel headers, enabled SSH, systemd, `dtoverlay` and `vcgencmd`. Verify the wiring with power disconnected. Leave SPI0 disabled in the boot configuration and remove conflicting overlays before using this driver. Back up the boot volume and verify SSH access first. The installer leaves firmware, kernel images and boot configuration files unchanged.
+Run this in an interactive terminal on the Pi as a regular user with sudo access. The default profile requests **100 MHz** on the tested Display-G. Verify the pinout above with power disconnected. A similar 3.5-inch screen may use a different protocol.
 
 ```sh
-git clone --branch v0.1.0-alpha https://github.com/24FeiFei1/TurboSPI.git
-cd TurboSPI
-sudo apt-get update
-sudo apt-get install build-essential device-tree-compiler pkg-config \
-  "linux-headers-$(uname -r)" libdrm-dev libgbm-dev libegl-dev libgles-dev
-make -j4
-sudo ./scripts/install.sh
+curl -fsSL https://github.com/24FeiFei1/TurboSPI/releases/download/v0.1.0/install.sh | bash
 ```
 
-The first installation requests **20 MHz**. Save work and reboot. A systemd timer starts the module and runtime overlay about 30 seconds after boot, once SSH is active. Check the device from a second session.
+- Use Raspberry Pi OS 64-bit Trixie on Pi 5 Model B with VC4 KMS, V3D, systemd, curl and SSH enabled and running. The installer accepts the Pi 2712 kernel series `6.18.y+rpt-rpi-2712`. The tested build is listed above.
+- Leave SPI0 disabled and its pins free for a new installation. The installer checks the host, driver bindings and GPIO usage. The socket has no verified LCD identification channel. Type `MHS35` only after confirming the wiring and 16-bit command protocol. A healthy existing TurboSPI device is recognized automatically.
+- The bootstrap verifies the release archive against its embedded SHA-256 digest. The installer backs up settings, installs missing build tools and matching headers with APT, then compiles the module as the calling user. It aborts on unavailable headers or a conflicting package plan.
+- The running display and SSH session stay in place. **Reboot when ready** to activate the release. About 30 seconds into boot the timer checks SSH and loads the runtime overlay. A desktop requires a configured desktop session. Neither HDMI nor a framebuffer mirror is required.
+
+To try a compatible panel at 20 MHz first, replace the final `bash` with `bash -s -- install 20000000`. Run the original command to stage 100 MHz later. Reinstall after a kernel change. For a source checkout use `bash scripts/install.sh` from the repository root.
 
 ```sh
 systemctl status turbospi.timer turbospi.service
 cat /sys/bus/spi/devices/spi0.0/metrics
-cat /sys/bus/spi/devices/spi0.0/statistics/{errors,timedout}
 ```
-
-After confirming panel compatibility, use `sudo ./scripts/install.sh 100000000` and reboot to reproduce the tested high-speed configuration. Start lower if the display shows artifacts. A zero error count cannot detect a panel-side sampling error. Rebuild and reinstall after a kernel update.
 
 ## Measured performance
 
@@ -100,15 +96,15 @@ flowchart TD
 
 ## Recovery and removal
 
-If the display fails, connect by SSH and disable activation for the next boot.
+Remove from any directory, even without network access.
 
 ```sh
-sudo systemctl disable --now turbospi.timer
+sudo /usr/local/sbin/turbospi-uninstall
 ```
 
-Reboot after saving work. The runtime overlay disappears on reboot. To detach immediately, close display clients first, then run `sudo ./scripts/rollback.sh`. Never force a busy module to unload. If another overlay sits above TurboSPI, reboot with the timer disabled.
+Removal disables future starts and removes installed TurboSPI files. Save work and reboot when ready. The active display stays attached until shutdown. The next boot uses the original display configuration because the installer leaves firmware and desktop settings untouched. Private backups and APT dependencies are retained. The GitHub installer also accepts `bash -s -- uninstall` in place of `bash`.
 
-To remove the installed module, overlay and service files, run `sudo ./scripts/uninstall.sh` from the repository. [Recovery details](docs/recovery.md) cover the startup marker and known device-tree warnings.
+A failed deployment restores the previous files and timer enablement. A failed startup disarms the timer for the next boot. See [recovery](docs/recovery.md) for backup locations, startup checks and limitations.
 
 ## Roadmap
 

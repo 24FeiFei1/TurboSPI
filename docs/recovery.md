@@ -1,17 +1,19 @@
 # Activation and recovery
 
-The installer copies the module and overlay to `/usr/local/lib/turbospi` and installs two services and a timer in `/etc/systemd/system`. It does not rebuild an initramfs or edit boot files. Rebuild with the running kernel headers after each kernel upgrade.
+Before installing packages the installer archives firmware text settings, including config.txt and cmdline.txt, and available labwc, kanshi, Wayfire, monitors.xml and X11 configuration files for the system and invoking user. Root owns the private directories under `/var/lib/turbospi/backups/pre-install-*/`. These archives can contain local information. Keep them private.
 
-At about 30 seconds after boot, the service checks that SSH is active, the release matches, SPI0 is free and no previous startup marker exists. It creates `/var/lib/turbospi/in-progress` before loading the module. It removes the marker after the connector and metrics appear, the error count is zero and SSH still runs. This checks local service state only. It cannot detect a broken cable, loss of remote routing or a blank panel.
+The installer does not edit those files. Removing TurboSPI disables its timer and removes the installed files under `/usr/local/lib/turbospi`, its uninstaller and systemd units. Rebooting clears the runtime overlay. Automatic removal leaves unrelated settings and shared packages alone. If the original desktop had no attached output, make sure SSH is reachable before restarting.
 
-On a service failure the rollback unit disables the timer. If the marker remains after a reset, the following startup refuses to reload the driver. This does not recover every possible kernel fault or a failure after the initial check. Reinstall only after diagnosing the original problem.
+An installation error during staging restores previous file contents, modes and timer enablement. APT changes and backups are retained. Unexpected power loss or a filesystem failure can interrupt restoration.
+
+The timer runs about 30 seconds after boot. The service checks SSH, the kernel release and SPI0 availability. It writes `/var/lib/turbospi/in-progress` before loading the module. It clears the marker after detecting a 480 × 320 DRM connector, zero reported driver errors and active SSH. These checks cannot detect a blank display, pixel corruption, a broken network route or every kernel failure.
+
+On failure, the rollback service disables future starts. It leaves the kernel module and any active overlay attached until reboot. An interrupted start also leaves a marker blocking another activation. Inspect the failure over SSH.
 
 ```sh
-sudo systemctl disable --now turbospi.timer
 systemctl status turbospi.service turbospi-rollback.service
 sudo journalctl -b -u turbospi.service --no-pager
+sudo systemctl disable --now turbospi.timer
 ```
 
-A reboot with the timer disabled is the simplest way to recover the original device tree. If remote access is lost, use a local console or mount the root filesystem offline and remove only the `etc/systemd/system/timers.target.wants/turbospi.timer` symlink. Do not modify firmware to remove this runtime overlay.
-
-On the test system Linux warned about possible property leaks when removing runtime overlays. Avoid repeated overlay cycles. A desktop client may keep the DRM device open after disconnect. The kernel refused to unload the module with active references. Never force removal. Three module unload and reload cycles succeeded with the desktop stopped. Two warm reboots restored SSH. Cold boot, injected transfer faults and recovery after power loss have not been validated.
+To clear a failed installation, use `sudo /usr/local/sbin/turbospi-uninstall` and reboot when ready. Fix the underlying cause before reinstalling. If remote access is lost, use a local console or remove only the `etc/systemd/system/timers.target.wants/turbospi.timer` symlink on the offline root filesystem. Never force removal of an in-use DRM module.

@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 set -eu
 cd /usr/local/lib/turbospi
+exec 9>/run/turbospi-install.lock
+flock -w 10 9
 state=/var/lib/turbospi
 systemctl is-active --quiet ssh.service
 test "$(uname -r)" = "$(cat kernel)"
@@ -18,6 +20,7 @@ for _ in {1..30}; do
     if test -r /sys/bus/spi/devices/spi0.0/metrics && compgen -G '/sys/class/drm/card*-SPI-1' >/dev/null; then
         sleep 3
         grep -qw 'errors=0' /sys/bus/spi/devices/spi0.0/metrics
+        grep -qx '480x320' /sys/class/drm/card*-SPI-1/modes
         systemctl is-active --quiet ssh.service
         rm -f "$state/in-progress"
         exit 0

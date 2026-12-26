@@ -30,12 +30,34 @@ jobs:
           python3 scripts/graphics.py
           git diff --exit-code -- assets/graphics
           for f in assets/graphics/*.svg; do rsvg-convert "$f" -o "$RUNNER_TEMP/check.png"; done
+      - name: Exercise installation and rollback
+        run: |
+          python3 tests/install.py
+          bash scripts/package.sh "$RUNNER_TEMP/package"
+          cd "$RUNNER_TEMP/package"
+          sha256sum -c SHA256SUMS
+          bash -n install.sh
+          tar -xzf turbospi-v0.1.0.tar.gz
+          test -f TurboSPI/driver/turbospi.c
+          test -f TurboSPI/scripts/manage.py
+          test ! -e TurboSPI/sim
+          test ! -e TurboSPI/bench
+          ! grep -q '@SHA256@' install.sh
       - name: Check kernel style
         run: |
-          base=https://raw.githubusercontent.com/raspberrypi/linux/ba32401d1a428be5a16e4900d03ec8334f8e5a42/scripts
+          ref=ba32401d1a428be5a16e4900d03ec8334f8e5a42
+          base=https://raw.githubusercontent.com/raspberrypi/linux/$ref/scripts
+          api=https://api.github.com/repos/raspberrypi/linux/contents/scripts
           for f in checkpatch.pl spelling.txt const_structs.checkpatch; do
-            curl --retry 3 -fsSL "$base/$f" -o "$RUNNER_TEMP/$f"
+            curl --max-time 20 --retry 2 -fsSL "$base/$f" -o "$RUNNER_TEMP/$f" ||
+              curl --max-time 20 --retry 2 -fsSL -H 'Accept: application/vnd.github.raw+json' \
+                "$api/$f?ref=$ref" -o "$RUNNER_TEMP/$f"
           done
+          (cd "$RUNNER_TEMP" && sha256sum -c -) <<'EOF'
+          577f7c92ca2d4a74f12c70a12656683c7f247e5336dbdaf2ac8b323f71f736e0  checkpatch.pl
+          3c1526d0cc6365d6b637b35e4705e24add3c4a1d4e73bc261cab7f6ee4079264  spelling.txt
+          ea064f6916a74763468037494aeb270aae34b7c97617e84d424ca5b8733539b2  const_structs.checkpatch
+          EOF
           perl "$RUNNER_TEMP/checkpatch.pl" --no-tree --file driver/turbospi.c
       - name: Verify release tree
         run: |
