@@ -37,7 +37,7 @@ jobs:
           cd "$RUNNER_TEMP/package"
           sha256sum -c SHA256SUMS
           bash -n install.sh
-          tar -xzf turbospi-v0.1.0.tar.gz
+          tar -xzf turbospi-v0.2.0.tar.gz
           test -f TurboSPI/driver/turbospi.c
           test -f TurboSPI/scripts/manage.py
           test ! -e TurboSPI/sim

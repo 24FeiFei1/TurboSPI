@@ -20,8 +20,9 @@ LIB = Path('/usr/local/lib/turbospi')
 UNINSTALL = Path('/usr/local/sbin/turbospi-uninstall')
 UNITS = Path('/etc/systemd/system')
 STATE = Path('/var/lib/turbospi')
-TIMER = 'turbospi.timer'
-SERVICES = ('turbospi.service', 'turbospi-rollback.service', TIMER)
+SERVICE = 'turbospi.service'
+LEGACY = 'turbospi.timer'
+SERVICES = (SERVICE, 'turbospi-rollback.service')
 KERNEL = platform.release()
 SYS = Path('/sys')
 SPI = Path('/sys/bus/spi/devices/spi0.0')
@@ -188,29 +189,35 @@ def transaction(changes, removing):
             old[path] = (path.read_bytes(), path.stat().st_mode & 0o777)
         else:
             old[path] = None
-    enabled = (UNITS / 'timers.target.wants' / TIMER).is_symlink()
+    enabled = (UNITS / 'multi-user.target.wants' / SERVICE).is_symlink()
+    timer = (UNITS / LEGACY in changes and
+             (UNITS / 'timers.target.wants' / LEGACY).is_symlink())
     modified = []
     try:
-        if removing:
-            ctl('disable', '--now', TIMER)
+        if timer:
+            ctl('disable', '--now', LEGACY)
+        if removing and enabled:
+            ctl('disable', SERVICE)
         for path, item in changes.items():
             modified.append(path)
             write(path, item)
         ctl('daemon-reload')
         if not removing:
             run('systemd-analyze', 'verify', *SERVICES)
-            ctl('enable', TIMER)
-            ctl('is-enabled', '--quiet', TIMER)
+            ctl('enable', SERVICE)
+            ctl('is-enabled', '--quiet', SERVICE)
             ctl('is-active', '--quiet', 'ssh.service')
     except BaseException:
-        print('Restoring previous TurboSPI files and timer settings', file=sys.stderr)
-        if not enabled and (UNITS / TIMER).exists():
-            subprocess.run(['systemctl', 'disable', TIMER], check=False)
+        print('Restoring previous TurboSPI files and boot settings', file=sys.stderr)
+        if not enabled and (UNITS / SERVICE).exists():
+            subprocess.run(['systemctl', 'disable', SERVICE], check=False)
         for path in reversed(modified):
             write(path, old[path])
         ctl('daemon-reload')
         if enabled:
-            ctl('enable', TIMER)
+            ctl('enable', SERVICE)
+        if timer:
+            ctl('enable', LEGACY)
         raise
 
 
@@ -225,13 +232,17 @@ def install(speed):
     require(run('fdtget', SOURCE / 'driver/turbospi.dtbo',
                 '/fragment@0/__overlay__/display@0', 'compatible', capture=True).strip()
             == 'turbospi,mhs35', 'Wrong overlay')
-    for helper in ('drm_mipi_dbi', 'drm_dma_helper'):
+    for helper in ('drm_mipi_dbi', 'drm_dma_helper', 'drm_client_lib'):
         run('modprobe', '-n', helper)
     payload = contents(speed)
     if any(p.exists() for p in payload):
         require((LIB / 'kernel').is_file() and (UNITS / 'turbospi.service').is_file()
                 and 'ExecStart=/usr/local/lib/turbospi/activate' in
                 (UNITS / 'turbospi.service').read_text(), 'Conflicting installation files')
+    if (UNITS / LEGACY).exists():
+        require('Description=Delayed TurboSPI activation' in
+                (UNITS / LEGACY).read_text(), 'Conflicting timer')
+        payload[UNITS / LEGACY] = None
     transaction(payload, False)
     print('Installed for the next boot at', speed, 'Hz. Reboot when ready.')
 

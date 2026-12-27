@@ -2,7 +2,9 @@
 
 A Linux DRM/KMS driver for a 480 × 320 SPI display on Raspberry Pi 5. It registers a native display connector, accepts frames from the desktop or a direct KMS application, and sends RGB565 pixels through RP1 SPI0. Both HDMI ports were disconnected during testing.
 
-**v0.1.0 · 39.964 full RGB565 transfers/s at 100 MHz**
+**v0.2.0 · Early KMS and console support**
+
+**v0.1.0 baseline · 39.964 full RGB565 transfers/s at 100 MHz**
 
 The [1,200-frame run](results/long-sample.txt) transferred 368,640,000 pixel bytes in 30.027 seconds with zero reported SPI errors. Each rendered frame carried a different sequence number. The counters stop at the SPI controller. Physical refresh, tearing and input-to-light latency still need external measurement.
 
@@ -28,20 +30,27 @@ Only the tested wiring and display protocol are known to work. The LCD controlle
 Run this in an interactive terminal on the Pi as a regular user with sudo access. The default profile requests **100 MHz** on the tested Display-G. Verify the pinout above with power disconnected. A similar 3.5-inch screen may use a different protocol.
 
 ```sh
-curl -fsSL https://github.com/24FeiFei1/TurboSPI/releases/download/v0.1.0/install.sh | bash
+curl -fsSL https://github.com/24FeiFei1/TurboSPI/releases/download/v0.2.0/install.sh | bash
 ```
 
 - Use Raspberry Pi OS 64-bit Trixie on Pi 5 Model B with VC4 KMS, V3D, systemd, curl and SSH enabled and running. The installer accepts the Pi 2712 kernel series `6.18.y+rpt-rpi-2712`. The tested build is listed above.
 - Leave SPI0 disabled and its pins free for a new installation. The installer checks the host, driver bindings and GPIO usage. The socket has no verified LCD identification channel. Type `MHS35` only after confirming the wiring and 16-bit command protocol. A healthy existing TurboSPI device is recognized automatically.
 - The bootstrap verifies the release archive against its embedded SHA-256 digest. The installer backs up settings, installs missing build tools and matching headers with APT, then compiles the module as the calling user. It aborts on unavailable headers or a conflicting package plan.
-- The running display and SSH session stay in place. **Reboot when ready** to activate the release. About 30 seconds into boot the timer checks SSH and loads the runtime overlay. A desktop requires a configured desktop session. Neither HDMI nor a framebuffer mirror is required.
+- The running display and SSH session stay in place. **Reboot when ready** to activate the release. The service loads the runtime overlay after local filesystems are available and before the display manager starts. Upgrading from v0.1.0 removes the 30-second timer. A desktop requires a configured desktop session. Neither HDMI nor a framebuffer mirror is required.
 
 To try a compatible panel at 20 MHz first, replace the final `bash` with `bash -s -- install 20000000`. Run the original command to stage 100 MHz later. Reinstall after a kernel change. For a source checkout use `bash scripts/install.sh` from the repository root.
 
 ```sh
-systemctl status turbospi.timer turbospi.service
+systemctl status turbospi.service
+cat /proc/fb
 cat /sys/bus/spi/devices/spi0.0/metrics
 ```
+
+## Boot and console
+
+On one Pi 5 reboot, the kernel registered TurboSPI at 5.056 s. By 5.547 s the controller had completed two full transfers with zero reported SPI errors. The display manager started at 7.177 s. These are Linux monotonic timestamps. They exclude bootloader time and do not measure the first visible pixel.
+
+The RGB565 framebuffer console stays available when the desktop releases DRM master. Switching between tty7 and tty2 was tested on the same display. The panel stays initialized across normal modesets. An explicit display disable clears the image for privacy. Shutdown and removal still turn the panel off. This driver cannot draw during firmware startup or override a desktop lock, blanking policy or power loss.
 
 ## Measured performance
 
@@ -104,7 +113,7 @@ sudo /usr/local/sbin/turbospi-uninstall
 
 Removal disables future starts and removes installed TurboSPI files. Save work and reboot when ready. The active display stays attached until shutdown. The next boot uses the original display configuration because the installer leaves firmware and desktop settings untouched. Private backups and APT dependencies are retained. The GitHub installer also accepts `bash -s -- uninstall` in place of `bash`.
 
-A failed deployment restores the previous files and timer enablement. A failed startup disarms the timer for the next boot. See [recovery](docs/recovery.md) for backup locations, startup checks and limitations.
+A failed deployment restores the previous files and boot settings. A failed startup disarms the service for the next boot. See [recovery](docs/recovery.md) for backup locations, startup checks and limitations.
 
 ## Roadmap
 

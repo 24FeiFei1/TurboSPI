@@ -7,10 +7,13 @@
 #include <linux/module.h>
 #include <linux/property.h>
 #include <linux/spi/spi.h>
+#include <drm/clients/drm_client_setup.h>
 #include <drm/drm_atomic.h>
 #include <drm/drm_atomic_helper.h>
 #include <drm/drm_damage_helper.h>
 #include <drm/drm_drv.h>
+#include <drm/drm_fbdev_dma.h>
+#include <drm/drm_fourcc.h>
 #include <drm/drm_framebuffer.h>
 #include <drm/drm_gem_atomic_helper.h>
 #include <drm/drm_gem_dma_helper.h>
@@ -164,11 +167,14 @@ static void flush(struct drm_simple_display_pipe *pipe,
 	if (!fb || !drm_dev_enter(&t->panel.drm, &idx))
 		return;
 	mutex_lock(&t->lock);
-	if (!t->ready || !old) {
+	if (!t->ready) {
 		ret = init_panel(t);
 		if (ret)
 			goto fail;
 		t->ready = true;
+		old = NULL;
+	}
+	if (!old) {
 		t->window_valid = false;
 		r = (struct drm_rect)DRM_RECT_INIT(0, 0, fb->width, fb->height);
 	} else if (!drm_atomic_helper_damage_merged(old, state, &r)) {
@@ -244,9 +250,21 @@ static void disable(struct drm_simple_display_pipe *pipe)
 	if (!drm_dev_enter(&t->panel.drm, &idx))
 		return;
 	mutex_lock(&t->lock);
-	if (t->ready && command(t, 0x28, 0, NULL))
-		t->errors++;
-	t->ready = false;
+	/* Clear private content on DPMS off without power-cycling the panel. */
+	if (t->ready) {
+		struct drm_display_mode *m = &t->panel.mode;
+
+		memset(t->panel.tx_buf, 0, FRAME_BYTES);
+		t->window_valid = false;
+		if (axis(t, 0x2a, 0, m->hdisplay) ||
+		    axis(t, 0x2b, 0, m->vdisplay) ||
+		    command(t, 0x2c, 0, NULL) ||
+		    transfer(t, t->panel.tx_buf, FRAME_BYTES, true)) {
+			command(t, 0x28, 0, NULL);
+			t->ready = false;
+			t->errors++;
+		}
+	}
 	mutex_unlock(&t->lock);
 	drm_dev_exit(idx);
 }
@@ -268,10 +286,11 @@ static const struct drm_driver turbo_driver = {
 	.driver_features = DRIVER_GEM | DRIVER_MODESET | DRIVER_ATOMIC,
 	.fops = &turbo_fops,
 	DRM_GEM_DMA_DRIVER_OPS_VMAP,
+	DRM_FBDEV_DMA_DRIVER_OPS,
 	.name = "turbospi",
 	.desc = "TurboSPI MHS35",
 	.major = 0,
-	.minor = 1,
+	.minor = 2,
 };
 static const struct drm_display_mode mode = { DRM_SIMPLE_MODE(480, 320, 73,
 							      49) };
@@ -317,7 +336,11 @@ static int probe(struct spi_device *spi)
 		return ret;
 	drm_mode_config_reset(&t->panel.drm);
 	spi_set_drvdata(spi, t);
-	return drm_dev_register(&t->panel.drm, 0);
+	ret = drm_dev_register(&t->panel.drm, 0);
+	if (ret)
+		return ret;
+	drm_client_setup_with_fourcc(&t->panel.drm, DRM_FORMAT_RGB565);
+	return 0;
 }
 
 static void shutdown(struct spi_device *spi)
@@ -325,6 +348,11 @@ static void shutdown(struct spi_device *spi)
 	struct turbo *t = spi_get_drvdata(spi);
 
 	drm_atomic_helper_shutdown(&t->panel.drm);
+	mutex_lock(&t->lock);
+	if (t->ready && command(t, 0x28, 0, NULL))
+		t->errors++;
+	t->ready = false;
+	mutex_unlock(&t->lock);
 }
 
 static void remove_panel(struct spi_device *spi)

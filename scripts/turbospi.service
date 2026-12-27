@@ -1,10 +1,16 @@
 [Unit]
-Description=TurboSPI runtime display after SSH
-After=ssh.service
+Description=Attach the TurboSPI console and KMS display
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service systemd-modules-load.service
+Before=display-manager.service shutdown.target
+Conflicts=shutdown.target
 OnFailure=turbospi-rollback.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/lib/turbospi/activate
-TimeoutStartSec=40
+TimeoutStartSec=15
 RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

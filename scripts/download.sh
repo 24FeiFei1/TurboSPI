@@ -17,7 +17,7 @@ main() (
     trap 'rm -rf -- "$tmp"' EXIT
     cd "$tmp"
     curl --proto '=https' --proto-redir '=https' --retry 2 -fsSL \
-        'https://github.com/24FeiFei1/TurboSPI/releases/download/v0.1.0/turbospi-v0.1.0.tar.gz' -o source.tar.gz
+        'https://github.com/24FeiFei1/TurboSPI/releases/download/v0.2.0/turbospi-v0.2.0.tar.gz' -o source.tar.gz
     echo '@SHA256@  source.tar.gz' | sha256sum --check -
     tar --no-same-owner -xzf source.tar.gz
     bash TurboSPI/scripts/install.sh "${2:-100000000}"
